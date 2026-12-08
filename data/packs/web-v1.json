@@ -1,0 +1,47 @@
+{
+  "version": "web-v1",
+  "groups": [
+    {
+      "terms": ["quickly", "quick", "asap", "soon", "urgent", "urgently", "fast", "immediately", "shortly", "rush", "timely", "eventually"],
+      "readings": ["A fixed calendar date", "A turnaround counted from kickoff", "Start now with no end date"],
+      "changes": ["schedule, price", "scope, price", "schedule, expectations"],
+      "question": "By what date do you need it, and is that fixed?"
+    },
+    {
+      "terms": ["modern", "fresh", "trendy", "sleek", "cool", "stylish", "contemporary", "futuristic", "attractive", "beautiful", "nice", "pretty", "elegant", "classy", "catchy", "eye-catching", "appealing", "vibrant", "bold", "fancy"],
+      "readings": ["Visual style", "Current technology", "Motion and interaction"],
+      "changes": ["design effort", "tech constraints", "features, effort"],
+      "question": "Which examples do you like, and why?"
+    },
+    {
+      "terms": ["simple", "basic", "minimal", "clean", "easy", "lightweight", "small", "plain", "straightforward", "standard", "normal", "usual"],
+      "readings": ["Few pages", "Few features", "A sparse visual style"],
+      "changes": ["scope, budget", "features, tech", "design effort"],
+      "question": "What must be included, and what can be left out?"
+    },
+    {
+      "terms": ["premium", "professional", "high-quality", "polished", "good", "great", "best", "solid", "perfect", "world-class", "top-notch", "decent", "proper", "serious"],
+      "readings": ["Visual finish", "Reliability and speed", "Brand tone"],
+      "changes": ["design effort, revisions", "testing, hosting", "content, copy"],
+      "question": "How will you judge that the quality is right?"
+    },
+    {
+      "terms": ["scalable", "robust", "secure", "optimized", "flexible", "powerful", "smooth", "responsive", "reliable", "seamless", "dynamic", "advanced", "smart", "efficient", "stable"],
+      "readings": ["A measurable performance or security target", "A future expansion need", "A general expectation"],
+      "changes": ["architecture, budget", "tech, post-launch support", "definition of done"],
+      "question": "What specific situation must it handle?"
+    },
+    {
+      "terms": ["cheap", "affordable", "reasonable", "low-cost", "budget-friendly", "economical", "inexpensive"],
+      "readings": ["A hard spending limit", "Lowest possible quote", "Value for money"],
+      "changes": ["scope, features", "delivery tier", "tradeoffs, timeline"],
+      "question": "What amount should we stay within?"
+    },
+    {
+      "terms": ["interactive", "engaging", "user-friendly", "intuitive", "immersive", "impressive", "unique", "creative"],
+      "readings": ["Animation", "Ease of use", "Original design"],
+      "changes": ["features, effort", "UX flow, revisions", "custom visual direction"],
+      "question": "What should a visitor be able to do or feel?"
+    }
+  ]
+}

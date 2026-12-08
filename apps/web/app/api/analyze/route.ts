@@ -2,13 +2,16 @@ import { z } from 'zod';
 import { extract, verify, type ReviewItem } from '@briefready/core';
 import { modelExtract } from './provider';
 
+export const dynamic = 'force-dynamic';
+export const maxDuration = 10;
+
 const Body = z.object({ text: z.string().min(1).max(4000), privacy: z.boolean() });
 // Same-length masking keeps quote offsets valid
 const mask = (s: string) => s.replace(/[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d -]{8,}\d/g, (m) => '*'.repeat(m.length));
 const hits = new Map<string, number[]>(); // per instance only
 
 export async function POST(req: Request) {
-  const ip = req.headers.get('x-forwarded-for') ?? 'local';
+  const ip = (req.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim();
   const recent = (hits.get(ip) ?? []).filter((t) => Date.now() - t < 60_000);
   if (recent.length >= 10) return Response.json({ error: 'Too many requests' }, { status: 429 });
   hits.set(ip, [...recent, Date.now()]);

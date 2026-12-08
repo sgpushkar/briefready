@@ -1,0 +1,20 @@
+{
+ "name": "briefready",
+ "private": true,
+ "type": "module",
+ "workspaces": [
+  "packages/*",
+  "apps/*"
+ ],
+ "scripts": {
+  "test": "vitest run",
+  "typecheck": "tsc --noEmit",
+  "e2e": "playwright test"
+ },
+ "devDependencies": {
+  "typescript": "^5.6.0",
+  "vitest": "^3.2.0",
+  "@playwright/test": "^1.55.0",
+  "@axe-core/playwright": "^4.10.0"
+ }
+}

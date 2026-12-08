@@ -1,0 +1,119 @@
+{
+ "deliverable_type": {
+  "label": "Deliverable type",
+  "question": "What exactly should we build?",
+  "unblocks": [
+   "pages",
+   "features",
+   "tech"
+  ],
+  "pattern": "\\b(website|landing page|mobile app|web app|online store|portfolio|dashboard)\\b"
+ },
+ "pages": {
+  "label": "Pages / screens",
+  "question": "Which pages or screens do you need?",
+  "unblocks": [
+   "features",
+   "content",
+   "budget",
+   "done"
+  ],
+  "pattern": "\\b(\\d+[- ](pages?|screens?)|(home|about|contact|menu|gallery|pricing) page)\\b"
+ },
+ "features": {
+  "label": "Features",
+  "question": "What should visitors be able to do?",
+  "unblocks": [
+   "budget",
+   "tech"
+  ],
+  "pattern": "\\b(log ?in|sign ?up|payments?|checkout|booking|contact form|search|cart|admin panel)\\b"
+ },
+ "content": {
+  "label": "Content provider",
+  "question": "Who provides the text and images?",
+  "unblocks": [
+   "budget"
+  ],
+  "pattern": "\\b(we will|we'll|i will|you) (provide|send|share|write) [^.\\n]*?(content|text|images|photos|logo)\\b"
+ },
+ "visual_direction": {
+  "label": "Visual direction",
+  "question": "Which websites do you like, and why?",
+  "unblocks": [
+   "budget"
+  ],
+  "pattern": "\\b(dark theme|light theme|brand colou?rs|brand guidelines|figma)\\b",
+  "vague": "\\b(modern|clean|premium|professional|simple|cool|minimal)\\b"
+ },
+ "deadline": {
+  "label": "Deadline",
+  "question": "By what date do you need it live, and is that date fixed?",
+  "unblocks": [
+   "budget",
+   "revisions"
+  ],
+  "pattern": "\\b((by|before) \\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(in|within) \\d+ (days?|weeks?|months?))\\b",
+  "vague": "\\b(quickly|asap|soon|urgent(ly)?|fast)\\b"
+ },
+ "budget": {
+  "label": "Budget + payment",
+  "question": "What is your budget, and how will payment work?",
+  "unblocks": [],
+  "pattern": "(₹|\\$|\\brs\\.? ?|\\binr ?)\\d[\\d,]*k?"
+ },
+ "revisions": {
+  "label": "Revision rounds",
+  "question": "How many rounds of changes do you expect?",
+  "unblocks": [],
+  "pattern": "\\b(\\d+|one|two|three) (rounds? of )?revisions?\\b"
+ },
+ "hosting": {
+  "label": "Hosting + domain",
+  "question": "Do you already have a domain and hosting?",
+  "unblocks": [
+   "tech"
+  ],
+  "pattern": "\\b(hosting|domain)\\b"
+ },
+ "tech": {
+  "label": "Technical constraints",
+  "question": "Is there any technology we must use or avoid?",
+  "unblocks": [],
+  "pattern": "\\b(wordpress|shopify|react|next\\.?js|php|webflow)\\b"
+ },
+ "audience": {
+  "label": "Audience",
+  "question": "Who is this for?",
+  "unblocks": [
+   "features"
+  ],
+  "pattern": "\\b(for (our )?(customers|students|members|patients)|target audience)\\b"
+ },
+ "done": {
+  "label": "Definition of done",
+  "question": "What would make you say it is finished?",
+  "unblocks": [
+   "revisions",
+   "budget",
+   "support"
+  ],
+  "pattern": "\\b(done when|finished when|complete when)\\b"
+ },
+ "approver": {
+  "label": "Approver",
+  "question": "Who gives the final sign-off?",
+  "unblocks": [
+   "done"
+  ],
+  "pattern": "\\b(will approve|approved by|sign[- ]off by)\\b"
+ },
+ "support": {
+  "label": "Post-launch support",
+  "question": "Do you need support after launch?",
+  "unblocks": [
+   "budget"
+  ],
+  "pattern": "\\b(maintenance|after launch|post[- ]launch)\\b"
+ }
+}

@@ -4,9 +4,9 @@
     npm run dev -w web    # http://localhost:3000
 Optional model: copy apps/web/.env.example to apps/web/.env.local.
 
-Deploy on Vercel:
-- Services mode (from `.`): uses root `vercel.json` (`web` service at `apps/web`, catch-all rewrite `/(.*)` → `web`)
-- Single-project mode: set Root Directory to `apps/web`
+Deploy on Vercel (single project):
+- Root Directory: `apps/web`
+- Build & Output Settings: leave defaults (`Next.js`, `next build`, `.next`)
 - Optional Environment Variables: `LLM_URL`, `LLM_KEY`, `LLM_MODEL` (leave blank for rules-only mode)
 
 Pending: real evaluation set and recall metrics, manual accessibility audit.

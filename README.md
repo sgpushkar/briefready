@@ -5,8 +5,8 @@
 Optional model: copy apps/web/.env.example to apps/web/.env.local.
 
 Deploy on Vercel:
-- Root Directory: `apps/web`
-- Build & Output Settings: leave defaults (`next build` / `.next`)
+- Services mode (from `.`): uses root `vercel.json` (`web` service at `apps/web`, catch-all rewrite `/(.*)` → `web`)
+- Single-project mode: set Root Directory to `apps/web`
 - Optional Environment Variables: `LLM_URL`, `LLM_KEY`, `LLM_MODEL` (leave blank for rules-only mode)
 
 Pending: real evaluation set and recall metrics, manual accessibility audit.

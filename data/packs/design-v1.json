@@ -1,0 +1,24 @@
+{
+  "version": "design-v1",
+  "status": "draft-domain-pack",
+  "groups": [
+    {
+      "terms": ["clean", "minimal", "modern", "bold", "luxury", "playful"],
+      "readings": ["Colour and typography direction", "Layout density and whitespace", "Illustration or photography style"],
+      "changes": ["visual system", "page layout", "asset production"],
+      "question": "Which two existing brands match the visual feel you want, and why?"
+    },
+    {
+      "terms": ["quickly", "asap", "soon", "urgent"],
+      "readings": ["Fixed print or launch date", "First concept turnaround", "Rolling weekly milestones"],
+      "changes": ["schedule, rush fee", "review cadence", "scope sequencing"],
+      "question": "What is the exact date you need the final design files, and is it fixed?"
+    },
+    {
+      "terms": ["complete", "full", "everything"],
+      "readings": ["Logo and colour palette only", "Full brand guidelines book", "Social, print, and packaging collateral"],
+      "changes": ["deliverables list", "timeline", "budget"],
+      "question": "Which exact design deliverables do you need in the handoff?"
+    }
+  ]
+}

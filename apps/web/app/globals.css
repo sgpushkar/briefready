@@ -2,16 +2,16 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: #050507;
-    color: #f4f4f5;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #f5f3ee;
+    color: #202b33;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 
   button:not(:disabled),
@@ -20,29 +20,32 @@
   }
 }
 
-/* Tiptap editor — deep specular dark sheet */
+.font-editorial {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+}
+
+/* Tiptap editor — crisp pure white sheet */
 .ProseMirror {
-  min-height: 290px;
+  min-height: 280px;
   max-height: 440px;
   overflow-y: auto;
   padding: 16px 18px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background-color: rgba(5, 5, 7, 0.72);
-  color: #e4e4e7;
+  border-radius: 8px;
+  border: 1px solid #e0dbd0;
+  background-color: #ffffff;
+  color: #202b33;
   font-size: 0.875rem;
-  line-height: 1.65;
+  line-height: 1.7;
   outline: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition: border-color 150ms ease;
 }
 
 .ProseMirror:focus {
-  border-color: rgba(255, 255, 255, 0.25);
-  background-color: rgba(5, 5, 7, 0.9);
+  border-color: #243b4a;
 }
 
 .ProseMirror p {
-  margin: 0 0 0.4rem 0;
+  margin: 0 0 0.45rem 0;
 }
 
 .ProseMirror p:last-child {
@@ -59,10 +62,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: #d4cec2;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: #b7b0a2;
 }

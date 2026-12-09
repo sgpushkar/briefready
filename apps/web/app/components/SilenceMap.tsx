@@ -1,24 +1,23 @@
 'use client';
-import { motion } from 'framer-motion';
 import { TAXONOMY, type DecisionKey, type ReviewItem, type Status } from '@briefready/core';
 
 const TILE_STYLE: Record<Status, { card: string; dot: string; tag: string; code: string }> = {
   confirmed: {
-    card: 'border-emerald-500/35 bg-emerald-500/[0.08] text-zinc-100 hover:border-emerald-400/60',
-    dot: 'bg-emerald-400',
-    tag: 'text-emerald-300',
-    code: 'Confirmed',
+    card: 'border-[#3e8c83]/45 bg-[#eef7f5] text-[#202b33] hover:border-[#2f736b]',
+    dot: 'bg-[#2f736b]',
+    tag: 'text-[#1e524b]',
+    code: 'Settled',
   },
   unclear: {
-    card: 'border-amber-500/35 bg-amber-500/[0.08] text-zinc-100 hover:border-amber-400/60',
-    dot: 'bg-amber-400',
-    tag: 'text-amber-300',
+    card: 'border-[#d99a65]/60 bg-[#fcf4ea] text-[#202b33] hover:border-[#c47f45]',
+    dot: 'bg-[#c47f45]',
+    tag: 'text-[#734218]',
     code: 'Unclear',
   },
   missing: {
-    card: 'border-dashed border-white/[0.12] bg-transparent text-zinc-300 hover:border-white/25',
-    dot: 'bg-zinc-500',
-    tag: 'text-zinc-400',
+    card: 'border-dashed border-[#d8d2c6] bg-[#faf9f6] text-[#3c4852] hover:border-[#9aa5ad]',
+    dot: 'bg-[#8c969e]',
+    tag: 'text-[#4e5b66]',
     code: 'Missing',
   },
 };
@@ -32,15 +31,36 @@ export default function SilenceMap({
   selectedDecision: DecisionKey | null;
   onSelect: (decision: DecisionKey) => void;
 }) {
+  const settled = items.filter((i) => i.status === 'confirmed').length;
+  const unclear = items.filter((i) => i.status === 'unclear').length;
+  const missing = items.filter((i) => i.status === 'missing').length;
+
   return (
-    <motion.div
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: 'auto' }}
-      exit={{ opacity: 0, height: 0 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      className="overflow-hidden"
+    <section
+      aria-labelledby="silence-map-heading"
+      className="rounded-xl border border-[#e0dbd0] bg-white p-4 sm:p-5"
     >
-      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/[0.06] pt-4 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h2
+            id="silence-map-heading"
+            className="text-xs font-bold uppercase tracking-[0.12em] text-[#243b4a]"
+          >
+            Silence Map
+          </h2>
+          <p className="text-xs text-[#4e5b66]">
+            <span className="font-semibold text-[#1e524b]">{settled} settled</span>
+            <span className="mx-1.5 text-[#c8c1b4]">·</span>
+            <span className="font-semibold text-[#734218]">{unclear} unclear</span>
+            <span className="mx-1.5 text-[#c8c1b4]">·</span>
+            <span className="font-medium text-[#4e5b66]">{missing} missing</span>
+            <span className="ml-1.5 text-[#5c6873]">of {items.length} decisions</span>
+          </p>
+        </div>
+        <span className="text-[11px] text-[#4e5b66]">Click any decision to inspect</span>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
         {items.map((item) => {
           const style = TILE_STYLE[item.status];
           const isSelected = selectedDecision === item.decision;
@@ -50,14 +70,14 @@ export default function SilenceMap({
               type="button"
               onClick={() => onSelect(item.decision)}
               aria-pressed={isSelected}
-              className={`flex flex-col justify-between rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-200 ${style.card} ${
-                isSelected ? 'ring-2 ring-white ring-offset-1 ring-offset-[#050507]' : ''
+              className={`flex flex-col justify-between rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a] ${style.card} ${
+                isSelected ? 'ring-2 ring-[#243b4a] ring-offset-1 ring-offset-white' : ''
               }`}
             >
-              <span className="text-xs font-medium leading-snug">
+              <span className="text-[11px] font-semibold leading-tight">
                 {TAXONOMY[item.decision].label}
               </span>
-              <span className={`mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium ${style.tag}`}>
+              <span className={`mt-1.5 inline-flex items-center gap-1.5 text-[10px] font-medium ${style.tag}`}>
                 <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
                 {style.code}
               </span>
@@ -65,6 +85,6 @@ export default function SilenceMap({
           );
         })}
       </div>
-    </motion.div>
+    </section>
   );
 }

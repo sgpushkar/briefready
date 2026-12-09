@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen text-zinc-100 selection:bg-zinc-100 selection:text-zinc-950">
+    <html lang="en">
+      <body className="min-h-screen bg-[#f5f3ee] text-[#202b33] selection:bg-[#d99a65]/30 selection:text-[#202b33]">
         {children}
       </body>
     </html>

@@ -1,16 +1,20 @@
-import { KEYS, TAXONOMY } from './taxonomy';
-import type { Brief, ConfirmedItem, DecisionKey, Quote, ReviewItem } from './types';
+import { KEYS, getTaxonomy } from './packs';
+import type { Brief, ConfirmedItem, DecisionKey, DomainPackId, Quote, ReviewItem } from './types';
 export * from './types';
 export * from './taxonomy';
+export * from './intake';
+export * from './clarify';
 
 export function sentenceAt(text: string, at: number): string {
   for (const m of text.matchAll(/(?:[^.!?\n]|[.!?](?=\S))+[.!?]?/g))
     if (at >= m.index! && at < m.index! + m[0].length) return m[0].trim();
   return text;
 }
-export function extract(text: string): ReviewItem[] {
+
+export function extract(text: string, pack: DomainPackId = 'web'): ReviewItem[] {
+  const taxonomy = getTaxonomy(pack);
   return KEYS.map((decision): ReviewItem => {
-    const { pattern, vague } = TAXONOMY[decision];
+    const { pattern, vague } = taxonomy[decision];
     const base = { id: decision, decision, source: 'rule' as const };
     const hit = pattern.exec(text);
     const m = hit ?? vague?.exec(text);
@@ -22,11 +26,13 @@ export function extract(text: string): ReviewItem[] {
       : { ...base, status: 'unclear', quote, reason: 'Vague, hedged or a question.' };
   });
 }
+
 const demote = (i: ReviewItem, status: 'unclear' | 'missing', why: string): ReviewItem => ({
   id: i.id, decision: i.decision, source: i.source, status,
   quote: status === 'unclear' ? i.quote : undefined,
   reason: `Downgraded by verifier: ${why}`,
 });
+
 const typedValueSupported = (quoteText: string, value: string): boolean => {
   const qLower = quoteText.toLowerCase();
   const vLower = value.toLowerCase();
@@ -49,35 +55,58 @@ export function verify(text: string, items: ReviewItem[]): ReviewItem[] {
     return i;
   });
 }
+
 /** V4: no numbers or tool names that the request never mentioned. */
 export function questionIsSafe(text: string, question: string): boolean {
-  const risky = question.match(/\d+|wordpress|shopify|react|next\.?js|php|webflow/gi) ?? [];
+  const risky =
+    question.match(
+      /\d+|wordpress|shopify|react native|react|next\.?js|php|webflow|flutter|swift|kotlin|figma|framer|canva/gi,
+    ) ?? [];
   return risky.every((t) => text.toLowerCase().includes(t.toLowerCase()));
 }
+
 export function compose(text: string, items: ConfirmedItem[]): Brief {
   const fields = Object.fromEntries(KEYS.map((k) => [k, 'To be confirmed'])) as Brief['fields'];
   for (const i of items) fields[i.decision] = sentenceAt(text, i.quote.start);
   const deliverable: DecisionKey[] = ['deliverable_type', 'pages', 'features'];
   return { fields, checklist: items.filter((i) => deliverable.includes(i.decision)).map((i) => i.quote.text) };
 }
-export function rankQuestions(items: ReviewItem[], limit = 5, sourceText?: string) {
+
+export function rankQuestions(
+  items: ReviewItem[],
+  limit = 5,
+  sourceText?: string,
+  pack: DomainPackId = 'web',
+) {
+  const taxonomy = getTaxonomy(pack);
   const open = new Set(items.filter((i) => i.status !== 'confirmed').map((i) => i.decision));
   return [...open]
-    .map((decision) => ({ decision, question: TAXONOMY[decision].question,
-      unblocks: TAXONOMY[decision].unblocks.filter((k) => open.has(k)).length }))
+    .map((decision) => ({
+      decision,
+      question: taxonomy[decision].question,
+      unblocks: taxonomy[decision].unblocks.filter((k) => open.has(k)).length,
+    }))
     .filter((q) => (sourceText === undefined ? true : questionIsSafe(sourceText, q.question)))
     .sort((a, b) => b.unblocks - a.unblocks)
     .slice(0, limit);
 }
+
 /** Proposals only. Quotes point into the reply. */
-export function proposeMerge(items: ReviewItem[], reply: string): ConfirmedItem[] {
+export function proposeMerge(
+  items: ReviewItem[],
+  reply: string,
+  pack: DomainPackId = 'web',
+): ConfirmedItem[] {
   const open = new Set(items.filter((i) => i.status !== 'confirmed').map((i) => i.decision));
-  return verify(reply, extract(reply)).filter((i): i is ConfirmedItem => i.status === 'confirmed' && open.has(i.decision));
+  return verify(reply, extract(reply, pack)).filter(
+    (i): i is ConfirmedItem => i.status === 'confirmed' && open.has(i.decision),
+  );
 }
-export function analyze(text: string) {
-  const items = verify(text, extract(text));
+
+export function analyze(text: string, pack: DomainPackId = 'web') {
+  const items = verify(text, extract(text, pack));
   const confirmed = items.filter((i): i is ConfirmedItem => i.status === 'confirmed');
-  return { items, brief: compose(text, confirmed), questions: rankQuestions(items, 5, text) };
+  return { items, brief: compose(text, confirmed), questions: rankQuestions(items, 5, text, pack) };
 }
 
 export type DriftVerdict = 'inside' | 'outside' | 'undecided';
@@ -90,13 +119,18 @@ export interface DriftResult {
 }
 
 /** Compare a later client message against the current brief items. */
-export function checkDrift(currentItems: ReviewItem[], message: string): DriftResult[] {
+export function checkDrift(
+  currentItems: ReviewItem[],
+  message: string,
+  pack: DomainPackId = 'web',
+): DriftResult[] {
+  const taxonomy = getTaxonomy(pack);
   const trimmed = message.trim();
   if (!trimmed) return [];
-  const extracted = verify(trimmed, extract(trimmed)).filter((i) => i.status !== 'missing');
+  const extracted = verify(trimmed, extract(trimmed, pack)).filter((i) => i.status !== 'missing');
   const results: DriftResult[] = extracted.map((item) => {
     const existing = currentItems.find((c) => c.decision === item.decision);
-    const label = TAXONOMY[item.decision].label;
+    const label = taxonomy[item.decision].label;
     if (item.status === 'unclear') {
       return {
         decision: item.decision,

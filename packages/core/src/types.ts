@@ -1,4 +1,5 @@
 export type Status = 'confirmed' | 'unclear' | 'missing';
+export type DomainPackId = 'web' | 'mobile' | 'design';
 export interface Quote { start: number; end: number; text: string }
 export type DecisionKey =
   | 'deliverable_type' | 'pages' | 'features' | 'content' | 'visual_direction'

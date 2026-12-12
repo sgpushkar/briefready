@@ -1,34 +1,48 @@
 'use client';
 import { motion } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { MAX_INTAKE_CHARS, type DomainPackId } from '@briefready/core';
 
-export type RequestMode = 'web' | 'app' | 'design';
+export type RequestMode = DomainPackId;
 
-const MODE_TABS: Array<{ id: RequestMode; label: string; starter: string; badge?: string }> = [
+const MODE_TABS: Array<{ id: RequestMode; label: string; starter: string }> = [
   { id: 'web', label: 'Web project', starter: 'Build a modern website quickly' },
-  { id: 'app', label: 'Mobile app', starter: 'Build a simple mobile app with sign up and booking ASAP' },
-  { id: 'design', label: 'Design brief', starter: 'Need a clean, modern portfolio redesign with Figma', badge: 'Pack' },
+  {
+    id: 'mobile',
+    label: 'Mobile app',
+    starter: 'Build a simple mobile app with sign up and booking ASAP',
+  },
+  {
+    id: 'design',
+    label: 'Design brief',
+    starter: 'Need a clean, modern portfolio redesign in Figma within 2 weeks',
+  },
 ];
 
-const STARTER_PILLS = [
+const STARTER_PILLS: Array<{ label: string; mode: RequestMode; dot: string; text: string }> = [
   {
     label: '5-page cafe website in Next.js within 3 weeks',
+    mode: 'web',
     dot: 'bg-[#2f736b]',
     text: 'We need a clean 5-page website with a home page, menu page, and contact form in Next.js within 3 weeks. We will provide text and photos. Budget is $2500 with two rounds of revisions. Reach me at owner@roastcafe.example.',
   },
   {
     label: 'Online store with checkout launched ASAP',
+    mode: 'web',
     dot: 'bg-[#c47f45]',
     text: 'Looking for a sleek, scalable online store with checkout and sign up, launched ASAP. Must look premium and simple for our customers.',
   },
   {
     label: 'Mobile app with booking for students',
+    mode: 'mobile',
     dot: 'bg-[#243b4a]',
-    text: 'Build a mobile app for our students with booking and login. We will send the text and photos before 15 May.',
+    text: 'Build a simple mobile app for our students with booking and sign up in Flutter. We will send the text and photos before 15 May.',
   },
   {
-    label: 'Classic vague request: modern website quickly',
+    label: 'Brand & portfolio redesign in Figma',
+    mode: 'design',
     dot: 'bg-[#3e8c83]',
-    text: 'Build a modern website quickly',
+    text: 'Need a minimal brand identity and 6-frame portfolio redesign in Figma with prototype and two rounds of revisions.',
   },
 ];
 
@@ -41,6 +55,7 @@ export default function PromptComposer({
   privacy,
   onPrivacyChange,
   note,
+  onNoteChange,
   loading,
   onAnalyse,
 }: {
@@ -52,9 +67,39 @@ export default function PromptComposer({
   privacy: boolean;
   onPrivacyChange: (v: boolean) => void;
   note: string;
+  onNoteChange: (s: string) => void;
   loading: boolean;
-  onAnalyse: (overrideText?: string) => void;
+  onAnalyse: (overrideText?: string, overrideMode?: RequestMode) => void;
 }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [parsingFile, setParsingFile] = useState(false);
+  const [dragging, setDragging] = useState(false);
+
+  async function handleFileUpload(file: File) {
+    setParsingFile(true);
+    onNoteChange(`Reading ${file.name}…`);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/parse-document', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not read document');
+      onTextChange(data.text);
+      const meta = [
+        data.pages ? `${data.pages}p` : null,
+        data.format && data.format !== 'plain' ? data.format : null,
+        data.truncated ? 'trimmed to 24k chars' : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      onNoteChange(`Loaded ${file.name}${meta ? ` (${meta})` : ''}`);
+    } catch (err) {
+      onNoteChange(`Failed: ${(err as Error).message}`);
+    } finally {
+      setParsingFile(false);
+    }
+  }
+
   return (
     <motion.section
       layout
@@ -75,7 +120,7 @@ export default function PromptComposer({
             Hear what your client didn’t say.
           </h1>
           <p className="mx-auto mt-2 max-w-lg text-sm text-[#4e5b66]">
-            Paste a client request to surface missing scope, unpack vague words, and draft a quote-verified brief.
+            Paste a request or drop a client PDF/email to surface missing scope, unpack vague words, and draft a quote-verified brief.
           </p>
         </motion.div>
       )}
@@ -99,11 +144,6 @@ export default function PromptComposer({
                 }`}
               >
                 <span>{t.label}</span>
-                {t.badge && (
-                  <span className="rounded bg-[#243b4a] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                    {t.badge}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -111,14 +151,25 @@ export default function PromptComposer({
       )}
 
       <div
-        className={`border border-[#dad4c8] bg-white shadow-[0_10px_32px_rgba(36,59,74,0.06)] ${
-          hasResults ? 'rounded-xl p-4' : 'rounded-2xl rounded-tl-none p-4 sm:p-5'
-        }`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const file = e.dataTransfer.files?.[0];
+          if (file) handleFileUpload(file);
+        }}
+        className={`border bg-white shadow-[0_10px_32px_rgba(36,59,74,0.06)] transition-colors ${
+          dragging ? 'border-[#2f736b] ring-2 ring-[#2f736b]/25' : 'border-[#dad4c8]'
+        } ${hasResults ? 'rounded-xl p-4' : 'rounded-2xl rounded-tl-none p-4 sm:p-5'}`}
       >
         <textarea
           aria-label="Client request"
           rows={hasResults ? 2 : 4}
-          maxLength={4000}
+          maxLength={MAX_INTAKE_CHARS}
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
           onKeyDown={(e) => {
@@ -127,7 +178,7 @@ export default function PromptComposer({
               onAnalyse();
             }
           }}
-          placeholder="Paste your client's email, chat message, or rough notes…"
+          placeholder="Paste your client's email, chat thread, or drop a .pdf / .eml / .txt file…"
           className="w-full resize-y border-0 bg-transparent p-1 font-editorial text-base leading-relaxed text-[#202b33] placeholder:font-sans placeholder:text-sm placeholder:text-[#6b7680] focus:outline-none"
         />
 
@@ -142,8 +193,28 @@ export default function PromptComposer({
               />
               <span>Mask emails and phones</span>
             </label>
+            <button
+              type="button"
+              disabled={parsingFile}
+              onClick={() => fileRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfd9ce] bg-[#f5f3ee] px-2.5 py-1 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+            >
+              <span>{parsingFile ? 'Reading…' : 'Upload PDF / Email'}</span>
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".pdf,.eml,.txt,.md,.csv"
+              aria-label="Upload PDF, email, or text document"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileUpload(file);
+                e.target.value = '';
+              }}
+            />
             <span className="hidden font-mono text-[11px] text-[#6b7680] sm:inline">
-              {text.length}/4000
+              {text.length}/{MAX_INTAKE_CHARS}
             </span>
           </div>
 
@@ -157,7 +228,7 @@ export default function PromptComposer({
             <button
               type="button"
               onClick={() => onAnalyse()}
-              disabled={loading || !text.trim()}
+              disabled={loading || parsingFile || !text.trim()}
               className="inline-flex items-center gap-2 rounded-xl bg-[#2f736b] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#265f58] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
             >
               <span>{loading ? 'Analysing…' : 'Analyse'}</span>
@@ -187,8 +258,9 @@ export default function PromptComposer({
                 key={pill.label}
                 type="button"
                 onClick={() => {
+                  onModeChange(pill.mode);
                   onTextChange(pill.text);
-                  onAnalyse(pill.text);
+                  onAnalyse(pill.text, pill.mode);
                 }}
                 className="inline-flex items-center gap-2 rounded-full border border-[#dfd9ce] bg-white px-3.5 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] hover:bg-[#faf9f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
               >

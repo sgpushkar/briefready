@@ -1,8 +1,9 @@
 'use client';
 import { useMemo } from 'react';
-import { TAXONOMY, type DecisionKey, type ReviewItem, type Status } from '@briefready/core';
+import { getTaxonomy, type DecisionKey, type DomainPackId, type ReviewItem, type Status } from '@briefready/core';
 
 export default function OriginalPanel({
+  pack = 'web',
   source,
   items,
   answers,
@@ -12,6 +13,7 @@ export default function OriginalPanel({
   copiedReceipt,
   onCopyReceipt,
 }: {
+  pack?: DomainPackId;
   source: string;
   items: ReviewItem[];
   answers: Record<string, string>;
@@ -21,6 +23,7 @@ export default function OriginalPanel({
   copiedReceipt: boolean;
   onCopyReceipt: () => void;
 }) {
+  const taxonomy = getTaxonomy(pack);
   const segments = useMemo(() => {
     const spans = items
       .filter((i) => i.quote && !answers[i.id] && i.status !== 'missing')
@@ -30,7 +33,7 @@ export default function OriginalPanel({
         start: i.quote!.start,
         end: i.quote!.end,
         status: i.status,
-        label: TAXONOMY[i.decision].label,
+        label: taxonomy[i.decision].label,
       }))
       .filter((s) => s.start >= 0 && s.end <= source.length && s.start < s.end)
       .sort((a, b) => a.start - b.start || b.end - a.end);
@@ -65,7 +68,7 @@ export default function OriginalPanel({
       out.push({ text: source.slice(cursor), key: `t-${cursor}` });
     }
     return out;
-  }, [source, items, answers]);
+  }, [source, items, answers, taxonomy]);
 
   return (
     <section className="rounded-xl border border-[#e0dbd0] bg-white p-5">

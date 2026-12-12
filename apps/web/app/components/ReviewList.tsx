@@ -1,5 +1,5 @@
 'use client';
-import { TAXONOMY, type DecisionKey, type ReviewItem, type Status } from '@briefready/core';
+import { getTaxonomy, type DecisionKey, type DomainPackId, type ReviewItem, type Status } from '@briefready/core';
 
 export type FilterTab = 'all' | Status;
 
@@ -19,6 +19,7 @@ const STATUS_STYLE: Record<Status, { badge: string; dot: string }> = {
 };
 
 export default function ReviewList({
+  pack = 'web',
   items,
   visibleItems,
   counts,
@@ -30,6 +31,7 @@ export default function ReviewList({
   answers,
   onToggle,
 }: {
+  pack?: DomainPackId;
   items: ReviewItem[];
   visibleItems: ReviewItem[];
   counts: Record<FilterTab, number>;
@@ -41,6 +43,7 @@ export default function ReviewList({
   answers: Record<string, string>;
   onToggle: (id: string) => void;
 }) {
+  const taxonomy = getTaxonomy(pack);
   return (
     <section className="rounded-xl border border-[#e0dbd0] bg-white p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -75,7 +78,7 @@ export default function ReviewList({
         {visibleItems.map((i) => {
           const style = STATUS_STYLE[i.status];
           const isVagueFork =
-            i.status === 'unclear' && TAXONOMY[i.decision].vague?.test(i.quote?.text ?? '');
+            i.status === 'unclear' && taxonomy[i.decision].vague?.test(i.quote?.text ?? '');
           const replyAnswer = answers[i.id];
           const isSelected = selectedDecision === i.decision;
           const isDowngraded = i.reason.startsWith('Downgraded by verifier');
@@ -97,7 +100,7 @@ export default function ReviewList({
                     {i.status}
                   </span>
                   <span className="truncate text-sm font-medium text-[#202b33]">
-                    {TAXONOMY[i.decision].label}
+                    {taxonomy[i.decision].label}
                   </span>
                 </div>
 

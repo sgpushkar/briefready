@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { checkDrift, type DriftResult, type DriftVerdict, type ReviewItem } from '@briefready/core';
+import { checkDrift, type DomainPackId, type DriftResult, type DriftVerdict, type ReviewItem } from '@briefready/core';
 
 const VERDICT_STYLE: Record<DriftVerdict, { tag: string; box: string; label: string }> = {
   inside: {
@@ -20,7 +20,7 @@ const VERDICT_STYLE: Record<DriftVerdict, { tag: string; box: string; label: str
   },
 };
 
-export default function DriftCheck({ items }: { items: ReviewItem[] }) {
+export default function DriftCheck({ items, pack = 'web' }: { items: ReviewItem[]; pack?: DomainPackId }) {
   const [message, setMessage] = useState('');
   const [results, setResults] = useState<DriftResult[] | null>(null);
 
@@ -38,7 +38,7 @@ export default function DriftCheck({ items }: { items: ReviewItem[] }) {
           onClick={() => {
             const sample = 'Can you also add a blog and a contact form?';
             setMessage(sample);
-            setResults(checkDrift(items, sample));
+            setResults(checkDrift(items, sample, pack));
           }}
           className="text-xs font-medium text-[#4e5b66] underline decoration-[#d0c9bc] underline-offset-2 transition hover:text-[#202b33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
         >
@@ -62,7 +62,7 @@ export default function DriftCheck({ items }: { items: ReviewItem[] }) {
         <button
           type="button"
           disabled={!message.trim()}
-          onClick={() => setResults(checkDrift(items, message))}
+          onClick={() => setResults(checkDrift(items, message, pack))}
           className="rounded-lg border border-[#d6d0c4] bg-[#f5f3ee] px-3.5 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
         >
           Check drift

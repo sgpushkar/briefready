@@ -1,5 +1,5 @@
 'use client';
-import { TAXONOMY, type DecisionKey, type ReviewItem, type Status } from '@briefready/core';
+import { getTaxonomy, type DecisionKey, type DomainPackId, type ReviewItem, type Status } from '@briefready/core';
 
 const TILE_STYLE: Record<Status, { card: string; dot: string; tag: string; code: string }> = {
   confirmed: {
@@ -23,14 +23,17 @@ const TILE_STYLE: Record<Status, { card: string; dot: string; tag: string; code:
 };
 
 export default function SilenceMap({
+  pack = 'web',
   items,
   selectedDecision,
   onSelect,
 }: {
+  pack?: DomainPackId;
   items: ReviewItem[];
   selectedDecision: DecisionKey | null;
   onSelect: (decision: DecisionKey) => void;
 }) {
+  const taxonomy = getTaxonomy(pack);
   const settled = items.filter((i) => i.status === 'confirmed').length;
   const unclear = items.filter((i) => i.status === 'unclear').length;
   const missing = items.filter((i) => i.status === 'missing').length;
@@ -75,7 +78,7 @@ export default function SilenceMap({
               }`}
             >
               <span className="text-[11px] font-semibold leading-tight">
-                {TAXONOMY[item.decision].label}
+                {taxonomy[item.decision].label}
               </span>
               <span className={`mt-1.5 inline-flex items-center gap-1.5 text-[10px] font-medium ${style.tag}`}>
                 <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />

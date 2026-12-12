@@ -1,15 +1,20 @@
 'use client';
-import { TAXONOMY, type ForkCard, type ReviewItem } from '@briefready/core';
+import { getTaxonomy, type DomainPackId, type ForkCard, type ReviewItem } from '@briefready/core';
 
 const READING_LABELS = ['Reading A', 'Reading B', 'Reading C'];
 
 export default function ForkCards({
+  pack = 'web',
   forkList,
+  forkResolutions = {},
   modelUnclearOutsideLexicon,
 }: {
+  pack?: DomainPackId;
   forkList: ForkCard[];
+  forkResolutions?: Record<string, string>;
   modelUnclearOutsideLexicon: ReviewItem[];
 }) {
+  const taxonomy = getTaxonomy(pack);
   return (
     <section className="rounded-xl border border-[#e0dbd0] bg-white p-5">
       <div className="mb-3 flex items-baseline justify-between gap-2">
@@ -35,8 +40,14 @@ export default function ForkCards({
                 <span className="font-editorial text-base font-semibold text-[#243b4a]">
                   &ldquo;{f.term}&rdquo;
                 </span>
-                <span className="text-[11px] text-[#4e5b66]">
-                  Selected reading: none
+                <span
+                  className={`text-[11px] ${
+                    forkResolutions[f.term] ? 'font-semibold text-[#1e524b]' : 'text-[#4e5b66]'
+                  }`}
+                >
+                  {forkResolutions[f.term]
+                    ? `Selected: ${forkResolutions[f.term]}`
+                    : 'Selected reading: none'}
                 </span>
               </div>
               <ul className="mt-2 space-y-1.5 text-xs text-[#3c4852]">
@@ -74,11 +85,11 @@ export default function ForkCards({
                 </span>
               </div>
               <p className="mt-1 text-xs text-[#3c4852]">
-                {TAXONOMY[m.decision].label}: {m.reason}
+                {taxonomy[m.decision].label}: {m.reason}
               </p>
               <p className="mt-2 border-t border-[#e8e3d9] pt-2 text-xs text-[#202b33]">
                 <span className="font-semibold text-[#734218]">Ask:</span>{' '}
-                {TAXONOMY[m.decision].question}
+                {taxonomy[m.decision].question}
               </p>
             </article>
           ))}

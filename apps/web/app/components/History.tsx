@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Dexie, { type EntityTable } from 'dexie';
 
 type Version = { id: number; at: string; brief: string };
@@ -9,7 +9,35 @@ db.version(1).stores({ versions: '++id' });
 export default function History({ brief }: { brief: string }) {
   const [list, setList] = useState<Version[]>([]);
   const [open, setOpen] = useState<Version | null>(null);
+  const [historyNote, setHistoryNote] = useState('');
+  const importRef = useRef<HTMLInputElement>(null);
   const load = () => db.versions.reverse().toArray().then(setList);
+
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'briefready-history.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    setHistoryNote('Exported history JSON');
+  };
+
+  const importJson = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as Array<{ at?: string; brief?: string }>;
+      if (!Array.isArray(parsed)) throw new Error('Invalid format');
+      const rows = parsed
+        .filter((x) => typeof x?.brief === 'string')
+        .map((x) => ({ at: x.at || new Date().toLocaleString(), brief: x.brief! }));
+      await db.versions.bulkAdd(rows as Version[]);
+      await load();
+      setHistoryNote(`Imported ${rows.length} snapshot${rows.length === 1 ? '' : 's'}`);
+    } catch {
+      setHistoryNote('Could not import JSON file');
+    }
+  };
 
   useEffect(() => {
     load();
@@ -29,7 +57,7 @@ export default function History({ brief }: { brief: string }) {
             Stored locally in IndexedDB.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => db.versions.add({ at: new Date().toLocaleString(), brief } as Version).then(load)}
@@ -40,6 +68,33 @@ export default function History({ brief }: { brief: string }) {
           <button
             type="button"
             disabled={list.length === 0}
+            onClick={exportJson}
+            className="rounded-lg border border-[#d8d2c6] bg-[#f5f3ee] px-2.5 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+          >
+            Export JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => importRef.current?.click()}
+            className="rounded-lg border border-[#d8d2c6] bg-[#f5f3ee] px-2.5 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+          >
+            Import JSON
+          </button>
+          <input
+            ref={importRef}
+            type="file"
+            accept=".json,application/json"
+            aria-label="Import history JSON"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) importJson(f);
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            disabled={list.length === 0}
             onClick={() => db.versions.clear().then(() => { setOpen(null); return load(); })}
             className="text-xs font-medium text-[#4e5b66] underline decoration-[#d0c9bc] underline-offset-2 transition hover:text-rose-800 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
           >
@@ -47,6 +102,7 @@ export default function History({ brief }: { brief: string }) {
           </button>
         </div>
       </div>
+      {historyNote && <p className="mt-2 text-xs font-medium text-[#1e524b]">{historyNote}</p>}
 
       {list.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">

@@ -1,22 +1,45 @@
 'use client';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   KEYS,
-  TAXONOMY,
   compose,
+  computeSha256Hex,
+  decodeReplyPacket,
   forks,
+  getPack,
+  getTaxonomy,
   rankQuestions,
   type ConfirmedItem,
   type DecisionKey,
+  type DomainPackId,
   type ReviewItem,
 } from '@briefready/core';
 import ForkCards from './components/ForkCards';
 import OriginalPanel from './components/OriginalPanel';
-import OutputStudio, { type StudioTab } from './components/OutputStudio';
+import OutputStudio, { type DecodedPacketState, type StudioTab } from './components/OutputStudio';
 import PromptComposer, { type RequestMode } from './components/PromptComposer';
 import ReviewList, { type FilterTab } from './components/ReviewList';
 import SilenceMap from './components/SilenceMap';
+
+const LAST_WORKSPACE_KEY = 'briefready:lastWorkspace';
+
+interface SavedWorkspace {
+  mode: DomainPackId;
+  source: string;
+  items: ReviewItem[];
+  receipt: string;
+  answers: Record<string, string>;
+  forkResolutions: Record<string, string>;
+}
+
+function saveWorkspace(ws: SavedWorkspace) {
+  try {
+    localStorage.setItem(LAST_WORKSPACE_KEY, JSON.stringify(ws));
+  } catch {
+    // Ignore storage quota or private browsing blocks
+  }
+}
 
 function ReadinessRing({ confirmed, total }: { confirmed: number; total: number }) {
   const pct = total ? Math.round((confirmed / total) * 100) : 0;
@@ -65,38 +88,93 @@ export default function Page() {
   const [reply, setReply] = useState('');
   const [searchedReply, setSearchedReply] = useState(false);
   const [proposals, setProposals] = useState<ConfirmedItem[]>([]);
+  const [decodedPacket, setDecodedPacket] = useState<DecodedPacketState | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [forkResolutions, setForkResolutions] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterTab>('all');
   const [studioTab, setStudioTab] = useState<StudioTab>('brief');
   const [selectedDecision, setSelectedDecision] = useState<DecisionKey | null>(null);
-  const [copiedTarget, setCopiedTarget] = useState<'brief' | 'markdown' | 'questions' | 'receipt' | null>(null);
+  const [copiedTarget, setCopiedTarget] = useState<
+    'brief' | 'markdown' | 'questions' | 'receipt' | 'clarify' | null
+  >(null);
 
   const hasResults = items.length > 0;
+  const taxonomy = getTaxonomy(mode);
 
-  async function run(nextText = text) {
+  // Restore saved workspace and load verified client reply packet if returning from /clarify
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const packetParam = params.get('replyPacket');
+    if (!packetParam) return;
+
+    (async () => {
+      try {
+        const rawWs = localStorage.getItem(LAST_WORKSPACE_KEY);
+        if (!rawWs) return;
+        const ws = JSON.parse(rawWs) as SavedWorkspace;
+        if (!ws?.items?.length) return;
+
+        setMode(ws.mode ?? 'web');
+        setText(ws.source);
+        setSource(ws.source);
+        setItems(ws.items);
+        setReceipt(ws.receipt);
+        setAnswers(ws.answers ?? {});
+        setForkResolutions(ws.forkResolutions ?? {});
+        setReply(packetParam);
+        setStudioTab('followup');
+        setSearchedReply(true);
+
+        const decoded = await decodeReplyPacket(packetParam);
+        if (decoded) {
+          setDecodedPacket({
+            packet: decoded.packet,
+            integrityOk: decoded.integrityOk,
+            receiptMatch: decoded.packet.receipt === ws.receipt,
+          });
+        }
+        window.history.replaceState({}, '', '/');
+      } catch {
+        // Ignore malformed workspace or query params
+      }
+    })();
+  }, []);
+
+  async function run(nextText = text, nextMode = mode) {
     if (!nextText.trim()) return;
     setLoading(true);
     setNote('Analysing…');
     try {
       const res = await fetch('/api/analyze', {
         method: 'POST',
-        body: JSON.stringify({ text: nextText, privacy }),
+        body: JSON.stringify({ text: nextText, privacy, pack: nextMode }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
+      const nextReceipt = await computeSha256Hex(nextText);
       setSource(nextText);
       setItems(data.items);
       setAnswers({});
+      setForkResolutions({});
       setProposals([]);
+      setDecodedPacket(null);
       setSearchedReply(false);
       setDraft(null);
       setFilter('all');
       setSelectedDecision(null);
       setReducedMode(Boolean(data.reduced));
+      setReceipt(nextReceipt);
       setNote(data.reduced ? 'Reduced mode: rules only.' : '');
-      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nextText));
-      setReceipt(Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join(''));
+
+      saveWorkspace({
+        mode: nextMode,
+        source: nextText,
+        items: data.items,
+        receipt: nextReceipt,
+        answers: {},
+        forkResolutions: {},
+      });
     } catch (e) {
       setNote(`Failed: ${(e as Error).message}`);
     } finally {
@@ -109,20 +187,22 @@ export default function Page() {
     setSource('');
     setNote('');
     setAnswers({});
+    setForkResolutions({});
     setProposals([]);
+    setDecodedPacket(null);
     setDraft(null);
     setSelectedDecision(null);
   };
 
   const toggle = (id: string) => {
     setDraft(null);
-    setItems(
-      items.map((i) =>
-        i.id === id
-          ? { ...i, source: 'user', status: i.status === 'confirmed' ? 'unclear' : 'confirmed' }
-          : i,
-      ),
+    const nextItems = items.map((i) =>
+      i.id === id
+        ? { ...i, source: 'user' as const, status: i.status === 'confirmed' ? ('unclear' as const) : ('confirmed' as const) }
+        : i,
     );
+    setItems(nextItems);
+    saveWorkspace({ mode, source, items: nextItems, receipt, answers, forkResolutions });
   };
 
   const inspectDecision = (decision: DecisionKey) => {
@@ -146,7 +226,7 @@ export default function Page() {
     items
       .map(
         (i) =>
-          `${TAXONOMY[i.decision].label}: ${
+          `${taxonomy[i.decision].label}: ${
             answers[i.id] ? `“${answers[i.id]}” (client reply)` : brief.fields[i.decision]
           }`,
       )
@@ -157,42 +237,46 @@ export default function Page() {
     () => new Set(items.filter((i) => i.status !== 'confirmed').map((i) => i.decision)),
     [items],
   );
-  const rankedQuestions = rankQuestions(items, 5, source);
+  const rankedQuestions = rankQuestions(items, 5, source, mode);
   const questionsText = rankedQuestions.map((q, n) => `${n + 1}. ${q.question}`).join('\n');
+  const forkList = source ? forks(source, mode) : [];
 
   const markdownExport = useMemo(() => {
     const rows = items.map((i) => {
       const value = answers[i.id]
         ? `“${answers[i.id]}” _(client reply)_`
         : brief.fields[i.decision];
-      return `- **${TAXONOMY[i.decision].label}** (${i.status}): ${value}`;
+      return `- **${taxonomy[i.decision].label}** (${i.status}): ${value}`;
     });
     const checklistMd =
       deliverableChecklist.length > 0
         ? deliverableChecklist.map(
-            (i) => `- [ ] **${TAXONOMY[i.decision].label}**: “${i.quote?.text ?? answers[i.id] ?? ''}”`,
+            (i) => `- [ ] **${taxonomy[i.decision].label}**: “${i.quote?.text ?? answers[i.id] ?? ''}”`,
           )
         : ['- [ ] _No confirmed deliverables yet_'];
+    const forkRows = Object.entries(forkResolutions).map(
+      ([term, reading]) => `- **“${term}”** → ${reading}`,
+    );
     const questionsMd =
       rankedQuestions.length > 0
         ? rankedQuestions.map((q, n) => `${n + 1}. ${q.question}`)
         : ['All key decisions confirmed.'];
     return [
-      '# Project Brief (BriefReady)',
+      `# Project Brief — ${getPack(mode).label} (BriefReady)`,
       '',
       draft ?? rows.join('\n'),
       '',
       '## Deliverables Checklist',
       ...checklistMd,
+      ...(forkRows.length > 0 ? ['', '## Clarified Terms', ...forkRows] : []),
       '',
       '## Follow-up Questions',
       ...questionsMd,
       '',
       `> Original request SHA-256 receipt: \`${receipt}\``,
     ].join('\n');
-  }, [items, answers, brief, deliverableChecklist, rankedQuestions, draft, receipt]);
+  }, [items, answers, brief, deliverableChecklist, forkResolutions, rankedQuestions, draft, receipt, taxonomy, mode]);
 
-  const forkList = source ? forks(source) : [];
   const modelUnclearOutsideLexicon = items.filter(
     (i) =>
       i.source === 'model' &&
@@ -223,7 +307,10 @@ export default function Page() {
     [items, filter],
   );
 
-  const copy = (s: string, target: 'brief' | 'markdown' | 'questions' | 'receipt') =>
+  const copy = (
+    s: string,
+    target: 'brief' | 'markdown' | 'questions' | 'receipt' | 'clarify',
+  ) =>
     navigator.clipboard.writeText(s).then(
       () => {
         setNote('Copied');
@@ -259,6 +346,9 @@ export default function Page() {
 
             {hasResults ? (
               <div className="flex items-center gap-4">
+                <span className="hidden rounded-full border border-[#dfd9ce] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#243b4a] sm:inline">
+                  {getPack(mode).label}
+                </span>
                 <button
                   type="button"
                   onClick={resetToStart}
@@ -292,6 +382,7 @@ export default function Page() {
             privacy={privacy}
             onPrivacyChange={setPrivacy}
             note={note}
+            onNoteChange={setNote}
             loading={loading}
             onAnalyse={run}
           />
@@ -299,7 +390,7 @@ export default function Page() {
           <AnimatePresence>
             {hasResults && (
               <motion.div
-                key={source}
+                key={`${mode}-${source}`}
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
@@ -317,6 +408,7 @@ export default function Page() {
                 )}
 
                 <SilenceMap
+                  pack={mode}
                   items={items}
                   selectedDecision={selectedDecision}
                   onSelect={inspectDecision}
@@ -325,6 +417,7 @@ export default function Page() {
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
                   <div className="space-y-6 lg:col-span-5">
                     <OriginalPanel
+                      pack={mode}
                       source={source}
                       items={items}
                       answers={answers}
@@ -335,10 +428,13 @@ export default function Page() {
                       onCopyReceipt={() => copy(receipt, 'receipt')}
                     />
                     <ForkCards
+                      pack={mode}
                       forkList={forkList}
+                      forkResolutions={forkResolutions}
                       modelUnclearOutsideLexicon={modelUnclearOutsideLexicon}
                     />
                     <ReviewList
+                      pack={mode}
                       items={items}
                       visibleItems={visibleItems}
                       counts={counts}
@@ -353,11 +449,15 @@ export default function Page() {
                   </div>
 
                   <OutputStudio
+                    pack={mode}
+                    receipt={receipt}
                     studioTab={studioTab}
                     onTabChange={setStudioTab}
                     confirmedCount={counts.confirmed}
                     source={source}
                     items={items}
+                    forkList={forkList}
+                    forkResolutions={forkResolutions}
                     draft={draft}
                     onDraftChange={setDraft}
                     generated={generated}
@@ -379,10 +479,58 @@ export default function Page() {
                     }}
                     proposals={proposals}
                     onApproveProposal={(p, matchedSentence) => {
-                      setAnswers({ ...answers, [p.id]: matchedSentence });
+                      const nextAnswers = { ...answers, [p.id]: matchedSentence };
+                      const nextItems = items.map((i) => (i.id === p.id ? p : i));
+                      setAnswers(nextAnswers);
                       setDraft(null);
-                      setItems(items.map((i) => (i.id === p.id ? p : i)));
+                      setItems(nextItems);
                       setProposals(proposals.filter((x) => x.id !== p.id));
+                      saveWorkspace({
+                        mode,
+                        source,
+                        items: nextItems,
+                        receipt,
+                        answers: nextAnswers,
+                        forkResolutions,
+                      });
+                    }}
+                    decodedPacket={decodedPacket}
+                    onDecodedPacket={setDecodedPacket}
+                    onApprovePacketFork={(term, reading) => {
+                      const nextForks = { ...forkResolutions, [term]: reading };
+                      setForkResolutions(nextForks);
+                      saveWorkspace({
+                        mode,
+                        source,
+                        items,
+                        receipt,
+                        answers,
+                        forkResolutions: nextForks,
+                      });
+                    }}
+                    onApprovePacketAnswer={(decision, answer) => {
+                      const nextAnswers = { ...answers, [decision]: answer };
+                      const nextItems: ReviewItem[] = items.map((i) =>
+                        i.decision === decision
+                          ? {
+                              ...i,
+                              status: 'confirmed',
+                              source: 'user',
+                              reason: 'Confirmed via verified client reply.',
+                            }
+                          : i,
+                      );
+                      setAnswers(nextAnswers);
+                      setItems(nextItems);
+                      setDraft(null);
+                      saveWorkspace({
+                        mode,
+                        source,
+                        items: nextItems,
+                        receipt,
+                        answers: nextAnswers,
+                        forkResolutions,
+                      });
                     }}
                     copiedTarget={copiedTarget}
                     onCopy={copy}

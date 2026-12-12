@@ -1,26 +1,43 @@
 'use client';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useState } from 'react';
 import {
-  TAXONOMY,
+  decodeReplyPacket,
+  encodeClarifyToken,
+  getTaxonomy,
   proposeMerge,
   questionIsSafe,
   sentenceAt,
+  type ClarifyResponsePacket,
   type ConfirmedItem,
   type DecisionKey,
+  type DomainPackId,
+  type ForkCard,
   type ReviewItem,
 } from '@briefready/core';
+import { exportBriefPdf } from '../lib/pdfExport';
 import DriftCheck from './DriftCheck';
 import Editor from './Editor';
 import History from './History';
 
 export type StudioTab = 'brief' | 'questions' | 'followup' | 'history';
 
+export interface DecodedPacketState {
+  packet: ClarifyResponsePacket;
+  integrityOk: boolean;
+  receiptMatch: boolean;
+}
+
 export default function OutputStudio({
+  pack = 'web',
+  receipt,
   studioTab,
   onTabChange,
   confirmedCount,
   source,
   items,
+  forkList,
+  forkResolutions,
   draft,
   onDraftChange,
   generated,
@@ -36,14 +53,22 @@ export default function OutputStudio({
   onSearchReply,
   proposals,
   onApproveProposal,
+  decodedPacket,
+  onDecodedPacket,
+  onApprovePacketFork,
+  onApprovePacketAnswer,
   copiedTarget,
   onCopy,
 }: {
+  pack?: DomainPackId;
+  receipt: string;
   studioTab: StudioTab;
   onTabChange: (tab: StudioTab) => void;
   confirmedCount: number;
   source: string;
   items: ReviewItem[];
+  forkList: ForkCard[];
+  forkResolutions: Record<string, string>;
   draft: string | null;
   onDraftChange: (v: string | null) => void;
   generated: string;
@@ -59,15 +84,72 @@ export default function OutputStudio({
   onSearchReply: (proposals: ConfirmedItem[]) => void;
   proposals: ConfirmedItem[];
   onApproveProposal: (p: ConfirmedItem, matchedSentence: string) => void;
-  copiedTarget: 'brief' | 'markdown' | 'questions' | 'receipt' | null;
-  onCopy: (s: string, target: 'brief' | 'markdown' | 'questions') => void;
+  decodedPacket: DecodedPacketState | null;
+  onDecodedPacket: (state: DecodedPacketState | null) => void;
+  onApprovePacketFork: (term: string, reading: string) => void;
+  onApprovePacketAnswer: (decision: DecisionKey, answer: string) => void;
+  copiedTarget: 'brief' | 'markdown' | 'questions' | 'receipt' | 'clarify' | null;
+  onCopy: (s: string, target: 'brief' | 'markdown' | 'questions' | 'clarify') => void;
 }) {
+  const taxonomy = getTaxonomy(pack);
+  const [linkBusy, setLinkBusy] = useState(false);
+
   const studioTabs: Array<{ id: StudioTab; label: string; count?: number }> = [
     { id: 'brief', label: 'Brief' },
     { id: 'questions', label: 'Questions', count: rankedQuestions.length },
     { id: 'followup', label: 'Reply & Drift' },
     { id: 'history', label: 'History' },
   ];
+
+  async function buildClarifyUrl(): Promise<string> {
+    const maskedPreview = source
+      .slice(0, 220)
+      .replace(/[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d -]{8,}\d/g, '[redacted]');
+    const token = await encodeClarifyToken({
+      v: 1,
+      pack,
+      receipt,
+      createdAt: new Date().toISOString(),
+      preview: maskedPreview + (source.length > 220 ? '…' : ''),
+      forks: forkList,
+      questions: rankedQuestions.map((q) => ({
+        decision: q.decision,
+        label: taxonomy[q.decision].label,
+        question: q.question,
+        unblocks: q.unblocks,
+      })),
+    });
+    return `${window.location.origin}/clarify?p=${token}`;
+  }
+
+  async function handleShareClarify(openWindow: boolean) {
+    setLinkBusy(true);
+    try {
+      const url = await buildClarifyUrl();
+      if (openWindow) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } else {
+        onCopy(url, 'clarify');
+      }
+    } finally {
+      setLinkBusy(false);
+    }
+  }
+
+  async function handleFindAnswers() {
+    const foundPacket = await decodeReplyPacket(reply);
+    if (foundPacket) {
+      onDecodedPacket({
+        packet: foundPacket.packet,
+        integrityOk: foundPacket.integrityOk,
+        receiptMatch: foundPacket.packet.receipt === receipt,
+      });
+      onSearchReply(proposeMerge(items, reply, pack));
+      return;
+    }
+    onDecodedPacket(null);
+    onSearchReply(proposeMerge(items, reply, pack));
+  }
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#dcd6ca] bg-white lg:sticky lg:top-20 lg:col-span-7">
@@ -144,6 +226,25 @@ export default function OutputStudio({
                   )}
                   <button
                     type="button"
+                    onClick={() =>
+                      exportBriefPdf({
+                        pack,
+                        items,
+                        briefLines: draft ?? generated,
+                        deliverableChecklist,
+                        answers,
+                        forkList,
+                        forkResolutions,
+                        rankedQuestions,
+                        receipt,
+                      })
+                    }
+                    className="rounded-lg border border-[#d8d2c6] bg-[#f5f3ee] px-3 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+                  >
+                    Download PDF
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => onCopy(markdownExport, 'markdown')}
                     className="rounded-lg border border-[#d8d2c6] bg-[#f5f3ee] px-3 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
                   >
@@ -173,7 +274,7 @@ export default function OutputStudio({
                     {deliverableChecklist.map((d) => (
                       <li key={d.id} className="flex items-baseline justify-between gap-2">
                         <span>
-                          [ ] <strong className="text-[#202b33]">{TAXONOMY[d.decision].label}:</strong>{' '}
+                          [ ] <strong className="text-[#202b33]">{taxonomy[d.decision].label}:</strong>{' '}
                           &ldquo;{d.quote?.text ?? answers[d.id]}&rdquo;
                         </span>
                         {d.quote && (
@@ -209,22 +310,40 @@ export default function OutputStudio({
                     Ordered by how many open decisions each answer unblocks.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  disabled={rankedQuestions.length === 0}
-                  onClick={() => onCopy(questionsText, 'questions')}
-                  className="rounded-lg bg-[#2f736b] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#265f58] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
-                >
-                  {copiedTarget === 'questions' ? 'Copied' : 'Copy questions'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={linkBusy || (rankedQuestions.length === 0 && forkList.length === 0)}
+                    onClick={() => handleShareClarify(true)}
+                    className="rounded-lg border border-[#d8d2c6] bg-[#f5f3ee] px-3 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+                  >
+                    Open client form
+                  </button>
+                  <button
+                    type="button"
+                    disabled={linkBusy || (rankedQuestions.length === 0 && forkList.length === 0)}
+                    onClick={() => handleShareClarify(false)}
+                    className="rounded-lg border border-[#d8d2c6] bg-[#f5f3ee] px-3 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+                  >
+                    {copiedTarget === 'clarify' ? 'Copied link' : 'Share client link'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={rankedQuestions.length === 0}
+                    onClick={() => onCopy(questionsText, 'questions')}
+                    className="rounded-lg bg-[#2f736b] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#265f58] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+                  >
+                    {copiedTarget === 'questions' ? 'Copied' : 'Copy questions'}
+                  </button>
+                </div>
               </div>
 
               {rankedQuestions.length > 0 ? (
                 <ol className="divide-y divide-[#ebe6dc]">
                   {rankedQuestions.map((q, idx) => {
-                    const unblockedLabels = TAXONOMY[q.decision].unblocks
+                    const unblockedLabels = taxonomy[q.decision].unblocks
                       .filter((k) => openSet.has(k))
-                      .map((k) => TAXONOMY[k].label);
+                      .map((k) => taxonomy[k].label);
                     const safeV4 = questionIsSafe(source, q.question);
 
                     return (
@@ -246,7 +365,7 @@ export default function OutputStudio({
                           <span>
                             {unblockedLabels.length > 0
                               ? unblockedLabels.join(' · ')
-                              : TAXONOMY[q.decision].label}
+                              : taxonomy[q.decision].label}
                           </span>
                           {safeV4 && (
                             <span className="font-mono text-[11px] text-[#1e524b]">V4 safe</span>
@@ -279,29 +398,93 @@ export default function OutputStudio({
               <section>
                 <h2 className="text-sm font-semibold text-[#202b33]">Client reply</h2>
                 <p className="mt-0.5 text-xs text-[#4e5b66]">
-                  Paste a reply to propose verified upgrades. Nothing merges until approved.
+                  Paste prose or a verified <span className="font-mono">BRIEFREADY_REPLY_V1</span> packet. Nothing merges until approved.
                 </p>
                 <textarea
                   aria-label="Client reply"
                   rows={3}
                   value={reply}
                   onChange={(e) => onReplyChange(e.target.value)}
-                  placeholder="e.g. We need it within 10 days, budget $3000."
+                  placeholder="e.g. We need it within 10 days, budget $3000 — or paste a client reply packet."
                   className="mt-2.5 w-full rounded-lg border border-[#e0dbd0] bg-white px-3 py-2 text-sm text-[#202b33] placeholder:text-[#6b7680] transition focus:border-[#243b4a] focus:outline-none"
                 />
                 <div className="mt-2.5 flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => onSearchReply(proposeMerge(items, reply))}
+                    onClick={handleFindAnswers}
                     disabled={!reply.trim()}
                     className="rounded-lg bg-[#2f736b] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#265f58] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
                   >
                     Find answers
                   </button>
-                  {searchedReply && proposals.length === 0 && (
-                    <span className="text-xs text-[#4e5b66]">No new confirmed matches found.</span>
-                  )}
+                  {searchedReply &&
+                    proposals.length === 0 &&
+                    (!decodedPacket ||
+                      (decodedPacket.packet.answers.length === 0 &&
+                        decodedPacket.packet.forkChoices.length === 0)) && (
+                      <span className="text-xs text-[#4e5b66]">No new confirmed matches found.</span>
+                    )}
                 </div>
+
+                {decodedPacket && (
+                  <div className="mt-3 space-y-2 rounded-lg border border-[#3e8c83]/45 bg-[#eef7f5] p-3.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#16403a]">
+                        Verified clarification packet
+                      </span>
+                      <span
+                        className={`font-mono text-[11px] ${
+                          decodedPacket.integrityOk && decodedPacket.receiptMatch
+                            ? 'text-[#1e524b]'
+                            : 'text-[#734218]'
+                        }`}
+                      >
+                        {decodedPacket.integrityOk ? 'Checksum valid' : 'Checksum warning'} ·{' '}
+                        {decodedPacket.receiptMatch ? 'Receipt matches' : 'Different request'}
+                      </span>
+                    </div>
+
+                    {decodedPacket.packet.forkChoices.map((fc) => (
+                      <div
+                        key={`fc-${fc.term}`}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#d4e7e2] bg-white px-3 py-2"
+                      >
+                        <div>
+                          <span className="font-semibold text-[#734218]">Fork &ldquo;{fc.term}&rdquo;:</span>{' '}
+                          <span className="text-[#202b33]">{fc.reading}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onApprovePacketFork(fc.term, fc.reading)}
+                          className="rounded-md bg-[#2f736b] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#265f58]"
+                        >
+                          {forkResolutions[fc.term] === fc.reading ? 'Approved' : 'Approve'}
+                        </button>
+                      </div>
+                    ))}
+
+                    {decodedPacket.packet.answers.map((ans) => (
+                      <div
+                        key={`ans-${ans.decision}`}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#d4e7e2] bg-white px-3 py-2"
+                      >
+                        <div>
+                          <span className="font-semibold text-[#1e524b]">{ans.label}:</span>{' '}
+                          <span className="font-editorial text-sm text-[#202b33]">
+                            &ldquo;{ans.answer}&rdquo;
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onApprovePacketAnswer(ans.decision, ans.answer)}
+                          className="rounded-md bg-[#2f736b] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#265f58]"
+                        >
+                          {answers[ans.decision] === ans.answer ? 'Approved' : 'Approve'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {proposals.length > 0 && (
                   <div className="mt-3 divide-y divide-[#e8e3d9] rounded-lg border border-[#3e8c83]/40 bg-[#eef7f5]">
@@ -315,7 +498,7 @@ export default function OutputStudio({
                           <div className="min-w-0">
                             <div>
                               <span className="font-semibold text-[#1e524b]">
-                                {TAXONOMY[p.decision].label}:
+                                {taxonomy[p.decision].label}:
                               </span>{' '}
                               <span className="font-editorial text-sm text-[#202b33]">
                                 &ldquo;{p.quote.text}&rdquo;
@@ -340,7 +523,7 @@ export default function OutputStudio({
               </section>
 
               <div className="border-t border-[#e8e3d9] pt-5">
-                <DriftCheck items={items} />
+                <DriftCheck items={items} pack={pack} />
               </div>
             </motion.div>
           )}

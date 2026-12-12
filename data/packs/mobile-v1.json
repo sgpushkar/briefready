@@ -1,0 +1,125 @@
+{
+  "version": "mobile-v1",
+  "status": "domain-pack",
+  "label": "Mobile app",
+  "decisions": {
+    "deliverable_type": {
+      "label": "App type",
+      "question": "What kind of mobile app should we build?",
+      "unblocks": ["pages", "features", "tech"],
+      "pattern": "\\b(mobile app|ios app|android app|cross[- ]platform app|companion app|mvp app)\\b"
+    },
+    "pages": {
+      "label": "Screens / flows",
+      "question": "Which key screens or user flows do you need?",
+      "unblocks": ["features", "content", "budget", "done"],
+      "pattern": "\\b(\\d+[- ]screens?|(onboarding|home|profile|booking|settings|feed|chat) screen)\\b"
+    },
+    "features": {
+      "label": "Mobile features",
+      "question": "What should users be able to do inside the app?",
+      "unblocks": ["budget", "tech"],
+      "pattern": "\\b(log ?in|sign ?up|booking|push notifications?|offline( mode)?|in[- ]app purchase|payments?|checkout|camera|gps|maps?|chat|biometric)\\b"
+    },
+    "content": {
+      "label": "Copy + media",
+      "question": "Who provides the app text, icons, and photos?",
+      "unblocks": ["budget"],
+      "pattern": "\\b(we will|we'll|i will|you) (provide|send|share|write) [^.\\n]*?(content|text|images|photos|icons|assets|logo)\\b"
+    },
+    "visual_direction": {
+      "label": "UI direction",
+      "question": "Which existing apps match the look and feel you want?",
+      "unblocks": ["budget"],
+      "pattern": "\\b(dark mode|dark theme|light theme|brand colou?rs|brand guidelines|design system|figma)\\b",
+      "vague": "\\b(modern|clean|minimal|sleek|native|intuitive|simple|cool|premium)\\b"
+    },
+    "deadline": {
+      "label": "Launch target",
+      "question": "By what exact date do you need the store build ready, and is it fixed?",
+      "unblocks": ["budget", "revisions"],
+      "pattern": "\\b((by|before) \\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(in|within) \\d+ (days?|weeks?|months?))\\b",
+      "vague": "\\b(quickly|asap|soon|urgent(ly)?|fast)\\b"
+    },
+    "budget": {
+      "label": "Budget + milestones",
+      "question": "What is your budget, and how should milestone payments work?",
+      "unblocks": [],
+      "pattern": "(₹|\\$|\\brs\\.? ?|\\binr ?)\\d[\\d,]*k?"
+    },
+    "revisions": {
+      "label": "Beta feedback rounds",
+      "question": "How many rounds of beta feedback do you expect?",
+      "unblocks": [],
+      "pattern": "\\b(\\d+|one|two|three) (rounds? of |cycles? of )?(revisions?|feedback|beta)\\b"
+    },
+    "hosting": {
+      "label": "Store accounts + backend",
+      "question": "Do you already have developer store accounts and backend hosting?",
+      "unblocks": ["tech"],
+      "pattern": "\\b(app store|play store|developer account|firebase|supabase|backend|server|api|hosting|domain)\\b"
+    },
+    "tech": {
+      "label": "Platforms + stack",
+      "question": "Which mobile platforms or frameworks must we support or avoid?",
+      "unblocks": [],
+      "pattern": "\\b(ios|android|react native|flutter|swift|kotlin|expo)\\b"
+    },
+    "audience": {
+      "label": "Target users",
+      "question": "Who will download and use the app?",
+      "unblocks": ["features"],
+      "pattern": "\\b(for (our )?(customers|students|members|patients|drivers|staff)|target audience)\\b"
+    },
+    "done": {
+      "label": "Release criteria",
+      "question": "What makes the first version ready for store submission?",
+      "unblocks": ["revisions", "budget", "support"],
+      "pattern": "\\b(done when|finished when|complete when|ready when|store approval)\\b"
+    },
+    "approver": {
+      "label": "Build approver",
+      "question": "Who gives the final sign-off before release?",
+      "unblocks": ["done"],
+      "pattern": "\\b(will approve|approved by|sign[- ]off by)\\b"
+    },
+    "support": {
+      "label": "Store updates + SLA",
+      "question": "Do you need OS updates and maintenance after launch?",
+      "unblocks": ["budget"],
+      "pattern": "\\b(maintenance|after launch|post[- ]launch|os updates?|crash monitoring|sla)\\b"
+    }
+  },
+  "groups": [
+    {
+      "terms": ["quickly", "quick", "asap", "soon", "urgent", "urgently", "fast", "immediately", "rush"],
+      "readings": ["Beta test build first", "Submitted to app stores by a fixed date", "Start immediately with flexible launch"],
+      "changes": ["store review buffer, price", "scope, MVP cut", "release schedule"],
+      "question": "Is that target date for internal testing or public store release?"
+    },
+    {
+      "terms": ["modern", "sleek", "minimal", "clean", "intuitive", "polished", "premium"],
+      "readings": ["Platform-native UI conventions", "Custom branded motion and transitions", "Sparse low-clutter screens"],
+      "changes": ["UI design hours", "animation effort, QA", "screen count"],
+      "question": "Which two mobile apps feel closest to what you want, and why?"
+    },
+    {
+      "terms": ["simple", "basic", "mvp", "lightweight", "easy"],
+      "readings": ["One core user flow only", "No backend user accounts", "Single mobile platform first"],
+      "changes": ["screen count, budget", "auth, database scope", "platform testing cost"],
+      "question": "Which one user flow must ship in v1, and what can wait for v2?"
+    },
+    {
+      "terms": ["offline", "sync", "real-time", "scalable", "smooth", "secure"],
+      "readings": ["Read-only cached data offline", "Full offline writes with conflict sync", "Live background updates only when online"],
+      "changes": ["local database architecture", "sync complexity, budget", "backend infrastructure"],
+      "question": "What specific actions must work without an internet connection?"
+    },
+    {
+      "terms": ["cheap", "affordable", "reasonable", "low-cost", "budget-friendly"],
+      "readings": ["Hard maximum budget cap", "Single platform or template UI first", "Phased milestone pricing"],
+      "changes": ["feature scope", "custom UI depth", "delivery timeline"],
+      "question": "What budget ceiling should we stay within for version 1?"
+    }
+  ]
+}

@@ -1,24 +1,119 @@
 {
   "version": "design-v1",
-  "status": "draft-domain-pack",
+  "status": "domain-pack",
+  "label": "Design brief",
+  "decisions": {
+    "deliverable_type": {
+      "label": "Design scope",
+      "question": "What exact design deliverables should we produce?",
+      "unblocks": ["pages", "features", "tech"],
+      "pattern": "\\b(brand(ing| identity)?|logo|portfolio redesign|website redesign|ui/?ux|design system|prototype|packaging|pitch deck|social kit|poster|brochure)\\b"
+    },
+    "pages": {
+      "label": "Frames / deliverables",
+      "question": "How many screens, pages, or collateral pieces are needed?",
+      "unblocks": ["features", "content", "budget", "done"],
+      "pattern": "\\b(\\d+[- ](screens?|pages?|frames?|templates?|slides?)|(home|landing|product|about|style guide) (page|frame|screen))\\b"
+    },
+    "features": {
+      "label": "Interactive states",
+      "question": "Do you need clickable prototypes, responsive layouts, or alternate themes?",
+      "unblocks": ["budget", "tech"],
+      "pattern": "\\b(prototype|responsive|breakpoints?|dark mode|light mode|micro[- ]interactions?|component library|tokens?|print[- ]ready|social templates?)\\b"
+    },
+    "content": {
+      "label": "Copy + brand assets",
+      "question": "Who provides copywriting, photography, and existing logos?",
+      "unblocks": ["budget"],
+      "pattern": "\\b(we will|we'll|i will|you) (provide|send|share|write) [^.\\n]*?(copy|content|text|images|photos|logo|assets|fonts)\\b"
+    },
+    "visual_direction": {
+      "label": "Aesthetic direction",
+      "question": "Which two existing brands match the visual feel you want, and why?",
+      "unblocks": ["budget"],
+      "pattern": "\\b(dark theme|light theme|editorial|swiss|brutalist|pastel|monochrome|serif|typography|brand guidelines|palette|brand colou?rs)\\b",
+      "vague": "\\b(clean|minimal|modern|bold|luxury|playful|fresh|sleek|premium)\\b"
+    },
+    "deadline": {
+      "label": "Handoff deadline",
+      "question": "What exact date do you need the final design files, and is it fixed?",
+      "unblocks": ["budget", "revisions"],
+      "pattern": "\\b((by|before) \\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(in|within) \\d+ (days?|weeks?|months?))\\b",
+      "vague": "\\b(quickly|asap|soon|urgent(ly)?|fast)\\b"
+    },
+    "budget": {
+      "label": "Design fee + split",
+      "question": "What is your design budget, and how will milestone payments work?",
+      "unblocks": [],
+      "pattern": "(₹|\\$|\\brs\\.? ?|\\binr ?)\\d[\\d,]*k?"
+    },
+    "revisions": {
+      "label": "Revision rounds",
+      "question": "How many rounds of concept and polish revisions do you expect?",
+      "unblocks": [],
+      "pattern": "\\b(\\d+|one|two|three) (rounds? of )?revisions?\\b"
+    },
+    "hosting": {
+      "label": "Source files + handoff",
+      "question": "Where and in what file format should final design assets be delivered?",
+      "unblocks": ["tech"],
+      "pattern": "\\b(source files?|handoff|svg|pdf|eps|png|export|brand book|style guide|figma link)\\b"
+    },
+    "tech": {
+      "label": "Design tools + specs",
+      "question": "Must the files fit a specific design tool, print spec, or front-end stack?",
+      "unblocks": [],
+      "pattern": "\\b(figma|sketch|illustrator|photoshop|canva|framer|webflow|tailwind|cmyk|print)\\b"
+    },
+    "audience": {
+      "label": "Target audience",
+      "question": "Who should this visual identity resonate with?",
+      "unblocks": ["features"],
+      "pattern": "\\b(for (our )?(customers|buyers|founders|students|members|patients|readers)|target audience)\\b"
+    },
+    "done": {
+      "label": "Handoff criteria",
+      "question": "What deliverables mark the design engagement complete?",
+      "unblocks": ["revisions", "budget", "support"],
+      "pattern": "\\b(done when|finished when|complete when|handoff complete)\\b"
+    },
+    "approver": {
+      "label": "Creative approver",
+      "question": "Who gives final sign-off on concepts and source files?",
+      "unblocks": ["done"],
+      "pattern": "\\b(will approve|approved by|sign[- ]off by)\\b"
+    },
+    "support": {
+      "label": "Dev QA + retainer",
+      "question": "Do you need implementation QA or ongoing collateral updates after handoff?",
+      "unblocks": ["budget"],
+      "pattern": "\\b(maintenance|after handoff|post[- ]handoff|retainer|dev qa|after launch)\\b"
+    }
+  },
   "groups": [
     {
-      "terms": ["clean", "minimal", "modern", "bold", "luxury", "playful"],
+      "terms": ["clean", "minimal", "modern", "bold", "luxury", "playful", "fresh", "sleek"],
       "readings": ["Colour and typography direction", "Layout density and whitespace", "Illustration or photography style"],
       "changes": ["visual system", "page layout", "asset production"],
       "question": "Which two existing brands match the visual feel you want, and why?"
     },
     {
-      "terms": ["quickly", "asap", "soon", "urgent"],
+      "terms": ["quickly", "asap", "soon", "urgent", "fast"],
       "readings": ["Fixed print or launch date", "First concept turnaround", "Rolling weekly milestones"],
       "changes": ["schedule, rush fee", "review cadence", "scope sequencing"],
       "question": "What is the exact date you need the final design files, and is it fixed?"
     },
     {
-      "terms": ["complete", "full", "everything"],
+      "terms": ["complete", "full", "everything", "comprehensive"],
       "readings": ["Logo and colour palette only", "Full brand guidelines book", "Social, print, and packaging collateral"],
       "changes": ["deliverables list", "timeline", "budget"],
       "question": "Which exact design deliverables do you need in the handoff?"
+    },
+    {
+      "terms": ["premium", "high-end", "unique", "bespoke", "elevated"],
+      "readings": ["Custom typography and art direction", "Custom icon or illustration suite", "Motion prototype and micro-interactions"],
+      "changes": ["concept exploration hours", "asset sourcing cost", "prototype effort"],
+      "question": "Where should the custom visual investment go first?"
     }
   ]
 }

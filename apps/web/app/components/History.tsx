@@ -1,10 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Dexie, { type EntityTable } from 'dexie';
-
-type Version = { id: number; at: string; brief: string };
-const db = new Dexie('briefready') as Dexie & { versions: EntityTable<Version, 'id'> };
-db.version(1).stores({ versions: '++id' });
+import { db, type Version } from '../lib/db';
 
 export default function History({ brief }: { brief: string }) {
   const [list, setList] = useState<Version[]>([]);

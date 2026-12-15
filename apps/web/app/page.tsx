@@ -1,6 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   KEYS,
   compose,
@@ -18,9 +19,12 @@ import {
 import ForkCards from './components/ForkCards';
 import OriginalPanel from './components/OriginalPanel';
 import OutputStudio, { type DecodedPacketState, type StudioTab } from './components/OutputStudio';
+import ProjectsDrawer from './components/ProjectsDrawer';
 import PromptComposer, { type RequestMode } from './components/PromptComposer';
 import ReviewList, { type FilterTab } from './components/ReviewList';
 import SilenceMap from './components/SilenceMap';
+import type { AuthUser } from './lib/auth';
+import { db, deriveProjectTitle, seedDemoProjectsIfNeeded, type SavedProject } from './lib/db';
 
 const LAST_WORKSPACE_KEY = 'briefready:lastWorkspace';
 
@@ -76,6 +80,10 @@ function ReadinessRing({ confirmed, total }: { confirmed: number; total: number 
 }
 
 export default function Page() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [projects, setProjects] = useState<SavedProject[]>([]);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const [mode, setMode] = useState<RequestMode>('web');
   const [text, setText] = useState('Build a modern website quickly');
   const [source, setSource] = useState('');
@@ -101,6 +109,79 @@ export default function Page() {
 
   const hasResults = items.length > 0;
   const taxonomy = getTaxonomy(mode);
+  const ownerEmail = user?.email ?? 'guest@local';
+
+  const refreshProjects = useCallback(async (email: string) => {
+    try {
+      await seedDemoProjectsIfNeeded(email);
+      const list = await db.projects.where('ownerEmail').equals(email).sortBy('updatedAt');
+      setProjects([...list].reverse());
+    } catch {
+      setProjects([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetch('/api/auth/session')
+      .then((r) => r.json())
+      .then((data) => {
+        const u = (data?.user ?? null) as AuthUser | null;
+        setUser(u);
+        refreshProjects(u?.email ?? 'guest@local');
+      })
+      .catch(() => {
+        refreshProjects('guest@local');
+      });
+  }, [refreshProjects]);
+
+  const upsertProject = useCallback(
+    async (
+      customTitle?: string,
+      override?: {
+        mode: DomainPackId;
+        source: string;
+        items: ReviewItem[];
+        receipt: string;
+        answers: Record<string, string>;
+        forkResolutions: Record<string, string>;
+      },
+    ) => {
+      const target = override ?? { mode, source, items, receipt, answers, forkResolutions };
+      if (!target.items.length || !target.receipt) return;
+      const now = new Date().toISOString();
+      const existing = await db.projects
+        .where('ownerEmail')
+        .equals(ownerEmail)
+        .and((p) => p.receipt === target.receipt)
+        .first();
+      const title = customTitle || existing?.title || deriveProjectTitle(target.source, target.mode);
+      if (existing?.id !== undefined) {
+        await db.projects.update(existing.id, {
+          title,
+          mode: target.mode,
+          source: target.source,
+          items: target.items,
+          answers: target.answers,
+          forkResolutions: target.forkResolutions,
+          updatedAt: now,
+        });
+      } else {
+        await db.projects.add({
+          ownerEmail,
+          title,
+          mode: target.mode,
+          source: target.source,
+          items: target.items,
+          answers: target.answers,
+          forkResolutions: target.forkResolutions,
+          receipt: target.receipt,
+          updatedAt: now,
+        });
+      }
+      await refreshProjects(ownerEmail);
+    },
+    [mode, source, items, receipt, answers, forkResolutions, ownerEmail, refreshProjects],
+  );
 
   // Restore saved workspace and load verified client reply packet if returning from /clarify
   useEffect(() => {
@@ -167,14 +248,18 @@ export default function Page() {
       setReceipt(nextReceipt);
       setNote(data.reduced ? 'Reduced mode: rules only.' : '');
 
-      saveWorkspace({
+      const ws: SavedWorkspace = {
         mode: nextMode,
         source: nextText,
         items: data.items,
         receipt: nextReceipt,
         answers: {},
         forkResolutions: {},
-      });
+      };
+      saveWorkspace(ws);
+      if (user) {
+        await upsertProject(undefined, ws);
+      }
     } catch (e) {
       setNote(`Failed: ${(e as Error).message}`);
     } finally {
@@ -194,11 +279,46 @@ export default function Page() {
     setSelectedDecision(null);
   };
 
+  const loadProject = (p: SavedProject) => {
+    setMode(p.mode);
+    setText(p.source);
+    setSource(p.source);
+    setItems(p.items);
+    setReceipt(p.receipt);
+    setAnswers(p.answers ?? {});
+    setForkResolutions(p.forkResolutions ?? {});
+    setDraft(null);
+    setProposals([]);
+    setDecodedPacket(null);
+    setSelectedDecision(null);
+    setFilter('all');
+    setStudioTab('brief');
+    setDrawerOpen(false);
+    saveWorkspace({
+      mode: p.mode,
+      source: p.source,
+      items: p.items,
+      receipt: p.receipt,
+      answers: p.answers ?? {},
+      forkResolutions: p.forkResolutions ?? {},
+    });
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setUser(null);
+    refreshProjects('guest@local');
+  };
+
   const toggle = (id: string) => {
     setDraft(null);
     const nextItems = items.map((i) =>
       i.id === id
-        ? { ...i, source: 'user' as const, status: i.status === 'confirmed' ? ('unclear' as const) : ('confirmed' as const) }
+        ? {
+            ...i,
+            source: 'user' as const,
+            status: i.status === 'confirmed' ? ('unclear' as const) : ('confirmed' as const),
+          }
         : i,
     );
     setItems(nextItems);
@@ -324,7 +444,7 @@ export default function Page() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#f5f3ee]">
         <header className="sticky top-0 z-30 border-b border-[#e0dbd0] bg-[#f5f3ee]/95 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 sm:px-8">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-8">
             <button
               type="button"
               onClick={resetToStart}
@@ -344,27 +464,74 @@ export default function Page() {
               </span>
             </button>
 
-            {hasResults ? (
-              <div className="flex items-center gap-4">
-                <span className="hidden rounded-full border border-[#dfd9ce] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#243b4a] sm:inline">
-                  {getPack(mode).label}
+            <div className="flex flex-wrap items-center gap-3">
+              {hasResults ? (
+                <>
+                  <span className="hidden rounded-full border border-[#dfd9ce] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#243b4a] sm:inline">
+                    {getPack(mode).label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={resetToStart}
+                    className="text-xs font-medium text-[#4e5b66] hover:text-[#202b33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+                  >
+                    New request
+                  </button>
+                  <ReadinessRing confirmed={counts.confirmed} total={items.length} />
+                </>
+              ) : (
+                <span className="hidden text-xs font-medium text-[#4e5b66] sm:inline">
+                  {KEYS.length} decisions · Quote-verified
                 </span>
-                <button
-                  type="button"
-                  onClick={resetToStart}
-                  className="text-xs font-medium text-[#4e5b66] hover:text-[#202b33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+              )}
+
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="rounded-lg border border-[#d8d2c6] bg-white px-2.5 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+              >
+                Saved briefs ({projects.length})
+              </button>
+
+              {user ? (
+                <div className="flex items-center gap-2">
+                  <span className="hidden rounded-full border border-[#3e8c83]/45 bg-[#eef7f5] px-2.5 py-1 text-[11px] font-semibold text-[#16403a] md:inline">
+                    {user.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="text-xs font-medium text-[#4e5b66] underline decoration-[#d0c9bc] underline-offset-2 hover:text-[#202b33]"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  className="rounded-lg bg-[#243b4a] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1a2c38] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
                 >
-                  New request
-                </button>
-                <ReadinessRing confirmed={counts.confirmed} total={items.length} />
-              </div>
-            ) : (
-              <span className="text-xs font-medium text-[#4e5b66]">
-                {KEYS.length} decisions · Quote-verified
-              </span>
-            )}
+                  Sign in
+                </Link>
+              )}
+            </div>
           </div>
         </header>
+
+        <ProjectsDrawer
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          user={user}
+          projects={projects}
+          canSaveCurrent={hasResults}
+          defaultTitle={source ? deriveProjectTitle(source, mode) : 'New project brief'}
+          onSaveCurrent={(title) => upsertProject(title)}
+          onLoadProject={loadProject}
+          onDeleteProject={async (id) => {
+            await db.projects.delete(id);
+            await refreshProjects(ownerEmail);
+          }}
+        />
 
         <main
           className={`mx-auto max-w-7xl px-5 sm:px-8 ${

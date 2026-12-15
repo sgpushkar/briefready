@@ -178,7 +178,7 @@ export default function PromptComposer({
               onAnalyse();
             }
           }}
-          placeholder="Paste your client's email, chat thread, or drop a .pdf / .eml / .txt file…"
+          placeholder="Paste your client's email, chat thread, or drop a .pdf / .docx / .eml / .txt file…"
           className="w-full resize-y border-0 bg-transparent p-1 font-editorial text-base leading-relaxed text-[#202b33] placeholder:font-sans placeholder:text-sm placeholder:text-[#6b7680] focus:outline-none"
         />
 
@@ -199,13 +199,13 @@ export default function PromptComposer({
               onClick={() => fileRef.current?.click()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfd9ce] bg-[#f5f3ee] px-2.5 py-1 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
             >
-              <span>{parsingFile ? 'Reading…' : 'Upload PDF / Email'}</span>
+              <span>{parsingFile ? 'Reading…' : 'Upload PDF / DOCX / Email'}</span>
             </button>
             <input
               ref={fileRef}
               type="file"
-              accept=".pdf,.eml,.txt,.md,.csv"
-              aria-label="Upload PDF, email, or text document"
+              accept=".pdf,.docx,.eml,.txt,.md,.csv"
+              aria-label="Upload PDF, Word document, email, or text document"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];

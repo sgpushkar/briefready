@@ -15,4 +15,8 @@ test('no automated accessibility violations', async ({ page, context }) => {
   ]);
   await clarifyPage.getByRole('heading', { name: 'Confirm a few quick details before kickoff' }).waitFor();
   expect((await new AxeBuilder({ page: clarifyPage }).analyze()).violations).toEqual([]);
+
+  await page.goto('/login');
+  await page.getByRole('heading', { name: 'Sign in to BriefReady' }).waitFor();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

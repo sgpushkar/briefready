@@ -55,3 +55,19 @@ test('multi-domain design pack, file upload, and client /clarify round-trip', as
   });
   await expect(page.getByText(/Loaded client-request\.eml/i)).toBeVisible();
 });
+
+test('demo login, pre-seeded judge briefs, and sign out', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Sign in to BriefReady' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in as Demo Judge' }).click();
+
+  await expect(page).toHaveURL('/');
+  await expect(page.getByText('Judge Demo')).toBeVisible();
+  await page.getByRole('button', { name: /Saved briefs \(3\)/ }).click();
+  await expect(page.getByRole('heading', { name: 'Saved Briefs' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open workspace' }).nth(1).click();
+  await expect(page.getByText('App type').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+});

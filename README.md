@@ -8,6 +8,7 @@ BriefReady is a client-intake verification workbench built for freelance develop
 - **Fork Cards** that unpack vague terms (*"modern"*, *"quickly"*, *"simple"*, *"premium"*) into competing interpretations without guessing
 - **Unblocks-ranked Top 5 Follow-up Questions** sorted by downstream decisions unlocked
 - A shareable, signed **`/clarify` client link** that collects answers and returns a tamper-evident `BRIEFREADY_REPLY_V1` packet for human-approved brief merging
+- **Demo Account Workspace (`/login`)** with 1-click Demo Judge access, signed `httpOnly` sessions, and pre-seeded multi-domain **Saved Briefs**
 - **Scope Drift Check**, **TipTap Rich-Text Brief Editor**, **Browser-Local Version History (IndexedDB + JSON backup)**, and **Scope Brief PDF Export**
 
 ---
@@ -64,10 +65,12 @@ briefready/
 ├── apps/web/
 │   ├── app/
 │   │   ├── api/analyze/         # Stateless analyzer route + delimited OpenAI-compatible adapter
-│   │   ├── api/parse-document/  # Multipart .pdf / .eml / .txt parser using unpdf + intake normalizer
+│   │   ├── api/auth/            # Signed httpOnly cookie session endpoints + built-in demo users
+│   │   ├── api/parse-document/  # Multipart .pdf / .docx / .eml / .txt parser
 │   │   ├── clarify/             # Interactive client clarification & signed reply packet route
-│   │   ├── components/          # PromptComposer, SilenceMap, OriginalPanel, ForkCards, ReviewList, OutputStudio, DriftCheck, History, Editor
-│   │   ├── lib/                 # Client-side jsPDF brief generator
+│   │   ├── login/               # Sign in / register page with 1-click Demo Judge access
+│   │   ├── components/          # Composer, SilenceMap, Original, ForkCards, Review, Studio, ProjectsDrawer
+│   │   ├── lib/                 # Session auth, Dexie multi-project store, and jsPDF exporter
 │   │   └── page.tsx             # Prompt-first workspace shell & URL packet restore
 │   └── next.config.mjs          # Transpiled workspace package & strict CSP headers
 ├── packages/core/

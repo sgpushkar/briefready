@@ -41,9 +41,13 @@ Freelance developers, designers, and small studios rarely lose money on codingâ€
 
 ---
 
+## Demo Login Credentials (No Setup Required)
+- Click **Sign in** in the header (or visit `/login`) and use **1-Click "Sign in as Demo Judge"** (`judge@briefready.demo` / `BriefReady#2026`) or **Demo Agency Lead** (`alex@studio.demo` / `StudioDemo#2026`).
+- Demo accounts automatically populate **Saved Briefs (3)** with pre-analyzed sample projects across Web, Mobile app, and Design packs, while `/` also remains open without login for frictionless testing.
+
 ## Automated Verification Ledger
 
 - `npm run typecheck` and `npx tsc --noEmit -p apps/web/tsconfig.json`: type-safe across core & Next.js app
 - `npm test`: `11` passing Vitest tests (`9` in `packages/core/test/engine.test.ts` + `40` synthetic cases across `eval/synthetic.test.ts`)
-- `npm run e2e`: `3` passing Playwright specs (`smoke.e2e.ts` core workflow + multi-domain `/clarify`/upload/PDF download + `a11y.e2e.ts` `@axe-core/playwright` zero-violation check on `/` and `/clarify`)
+- `npm run e2e`: `4` passing Playwright specs (`smoke.e2e.ts` core workflow + multi-domain `/clarify`/upload/PDF download + demo login & pre-seeded briefs + `a11y.e2e.ts` `@axe-core/playwright` zero-violation checks on `/`, `/clarify`, and `/login`)
 - `npm run build -w web`: clean production Next.js 15 build

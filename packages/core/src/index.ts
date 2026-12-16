@@ -4,6 +4,7 @@ export * from './types';
 export * from './taxonomy';
 export * from './intake';
 export * from './clarify';
+export * from './benchmark';
 
 export function sentenceAt(text: string, at: number): string {
   for (const m of text.matchAll(/(?:[^.!?\n]|[.!?](?=\S))+[.!?]?/g))

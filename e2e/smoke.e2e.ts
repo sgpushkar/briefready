@@ -1,17 +1,48 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('paste, analyse, review', async ({ page }) => {
+async function signInAsDemoJudge(page: Page) {
   await page.goto('/');
+  await expect(page).toHaveURL(/\/login/, { timeout: 15000 });
+  await page.getByRole('button', { name: 'Sign in as Demo Judge' }).click();
+  await expect(page).toHaveURL('/', { timeout: 15000 });
+  await expect(page.getByText('Judge Demo')).toBeVisible({ timeout: 15000 });
+}
+
+test('unauthenticated root redirects to /login; demo login unlocks workspace and saved briefs', async ({
+  page,
+}) => {
+  await signInAsDemoJudge(page);
+  await expect(page.getByRole('button', { name: /Saved briefs \(3\)/ })).toBeVisible();
+
+  await page.getByRole('button', { name: /Saved briefs \(3\)/ }).click();
+  await expect(page.getByRole('heading', { name: 'Saved Briefs' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open workspace' }).nth(1).click();
+  await expect(page.getByText('App type').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test('paste, analyse, review, and Verifier Stress Lab benchmark', async ({ page }) => {
+  await signInAsDemoJudge(page);
   await page.getByRole('button', { name: 'Analyse' }).click();
   await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Fork cards' })).toBeVisible();
+  await expect(page.getByText(/Quote risk/i)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Verifier Lab' }).click();
+  await expect(
+    page.getByRole('heading', { name: /Verifier Stress Lab/i }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Run 40-case benchmark' }).click();
+  await expect(page.getByText('0 / 40')).toBeVisible();
 });
 
 test('multi-domain design pack, file upload, and client /clarify round-trip', async ({
   page,
   context,
 }) => {
-  await page.goto('/');
+  await signInAsDemoJudge(page);
   await page.getByRole('button', { name: 'Design brief' }).click();
   await page.getByRole('button', { name: 'Analyse' }).click();
   await expect(page.getByText('Design scope').first()).toBeVisible();
@@ -44,7 +75,7 @@ test('multi-domain design pack, file upload, and client /clarify round-trip', as
   ]);
   expect(download.suggestedFilename()).toBe('briefready-design-brief.pdf');
 
-  // Also test .eml document upload into the composer
+  // Test .eml document upload into the composer
   const fileInput = page.locator('input[type="file"][accept*=".pdf"]');
   await fileInput.setInputFiles({
     name: 'client-request.eml',
@@ -54,20 +85,4 @@ test('multi-domain design pack, file upload, and client /clarify round-trip', as
     ),
   });
   await expect(page.getByText(/Loaded client-request\.eml/i)).toBeVisible();
-});
-
-test('demo login, pre-seeded judge briefs, and sign out', async ({ page }) => {
-  await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Sign in to BriefReady' })).toBeVisible();
-  await page.getByRole('button', { name: 'Sign in as Demo Judge' }).click();
-
-  await expect(page).toHaveURL('/');
-  await expect(page.getByText('Judge Demo')).toBeVisible();
-  await page.getByRole('button', { name: /Saved briefs \(3\)/ }).click();
-  await expect(page.getByRole('heading', { name: 'Saved Briefs' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open workspace' }).nth(1).click();
-  await expect(page.getByText('App type').first()).toBeVisible();
-
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 });

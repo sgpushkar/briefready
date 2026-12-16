@@ -58,6 +58,8 @@ export default function PromptComposer({
   onNoteChange,
   loading,
   onAnalyse,
+  quickBriefs = [],
+  onSelectQuickBrief,
 }: {
   hasResults: boolean;
   mode: RequestMode;
@@ -70,6 +72,8 @@ export default function PromptComposer({
   onNoteChange: (s: string) => void;
   loading: boolean;
   onAnalyse: (overrideText?: string, overrideMode?: RequestMode) => void;
+  quickBriefs?: Array<{ id?: number; title: string; mode: RequestMode }>;
+  onSelectQuickBrief?: (id: number) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [parsingFile, setParsingFile] = useState(false);
@@ -269,6 +273,24 @@ export default function PromptComposer({
               </button>
             ))}
           </div>
+
+          {quickBriefs.length > 0 && onSelectQuickBrief && (
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-[#4e5b66]">
+              <span>Saved briefs:</span>
+              {quickBriefs.slice(0, 3).map((qb) =>
+                qb.id !== undefined ? (
+                  <button
+                    key={qb.id}
+                    type="button"
+                    onClick={() => onSelectQuickBrief(qb.id!)}
+                    className="rounded-lg border border-[#dfd9ce] bg-[#faf9f6] px-2.5 py-1 text-xs font-medium text-[#243b4a] transition hover:border-[#243b4a] hover:bg-white"
+                  >
+                    {qb.title}
+                  </button>
+                ) : null,
+              )}
+            </div>
+          )}
         </motion.div>
       )}
     </motion.section>

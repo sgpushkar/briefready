@@ -88,8 +88,8 @@ export default function OutputStudio({
   onDecodedPacket: (state: DecodedPacketState | null) => void;
   onApprovePacketFork: (term: string, reading: string) => void;
   onApprovePacketAnswer: (decision: DecisionKey, answer: string) => void;
-  copiedTarget: 'brief' | 'markdown' | 'questions' | 'receipt' | 'clarify' | null;
-  onCopy: (s: string, target: 'brief' | 'markdown' | 'questions' | 'clarify') => void;
+  copiedTarget: 'brief' | 'markdown' | 'questions' | 'receipt' | 'clarify' | 'email' | null;
+  onCopy: (s: string, target: 'brief' | 'markdown' | 'questions' | 'clarify' | 'email') => void;
 }) {
   const taxonomy = getTaxonomy(pack);
   const [linkBusy, setLinkBusy] = useState(false);
@@ -131,6 +131,29 @@ export default function OutputStudio({
       } else {
         onCopy(url, 'clarify');
       }
+    } finally {
+      setLinkBusy(false);
+    }
+  }
+
+  async function handleCopyEmailDraft() {
+    setLinkBusy(true);
+    try {
+      const url = await buildClarifyUrl();
+      const emailBody = [
+        'Subject: Quick scope check before we finalize your brief',
+        '',
+        'Hi,',
+        '',
+        'Thanks for sending this over. Before we lock timeline and pricing, could you confirm these quick points?',
+        '',
+        questionsText || 'No additional scope questions.',
+        '',
+        `You can pick your answers in 60 seconds using this clarification link:\n${url}`,
+        '',
+        `Ref SHA-256: ${receipt.slice(0, 12)}`,
+      ].join('\n');
+      onCopy(emailBody, 'email');
     } finally {
       setLinkBusy(false);
     }
@@ -326,6 +349,14 @@ export default function OutputStudio({
                     className="rounded-lg border border-[#d8d2c6] bg-[#f5f3ee] px-3 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
                   >
                     {copiedTarget === 'clarify' ? 'Copied link' : 'Share client link'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={linkBusy || (rankedQuestions.length === 0 && forkList.length === 0)}
+                    onClick={handleCopyEmailDraft}
+                    className="rounded-lg border border-[#d8d2c6] bg-[#f5f3ee] px-3 py-1.5 text-xs font-medium text-[#202b33] transition hover:border-[#243b4a] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+                  >
+                    {copiedTarget === 'email' ? 'Copied email' : 'Copy client email'}
                   </button>
                   <button
                     type="button"

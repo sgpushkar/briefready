@@ -104,7 +104,7 @@ export default function Page() {
   const [studioTab, setStudioTab] = useState<StudioTab>('brief');
   const [selectedDecision, setSelectedDecision] = useState<DecisionKey | null>(null);
   const [copiedTarget, setCopiedTarget] = useState<
-    'brief' | 'markdown' | 'questions' | 'receipt' | 'clarify' | null
+    'brief' | 'markdown' | 'questions' | 'receipt' | 'clarify' | 'email' | null
   >(null);
 
   const hasResults = items.length > 0;
@@ -307,7 +307,7 @@ export default function Page() {
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     setUser(null);
-    refreshProjects('guest@local');
+    window.location.assign('/login');
   };
 
   const toggle = (id: string) => {
@@ -427,9 +427,14 @@ export default function Page() {
     [items, filter],
   );
 
+  const unsettledTriad = useMemo(() => {
+    const keys: DecisionKey[] = ['budget', 'deadline', 'done'];
+    return keys.filter((k) => items.find((i) => i.decision === k)?.status !== 'confirmed');
+  }, [items]);
+
   const copy = (
     s: string,
-    target: 'brief' | 'markdown' | 'questions' | 'receipt' | 'clarify',
+    target: 'brief' | 'markdown' | 'questions' | 'receipt' | 'clarify' | 'email',
   ) =>
     navigator.clipboard.writeText(s).then(
       () => {
@@ -484,6 +489,13 @@ export default function Page() {
                   {KEYS.length} decisions · Quote-verified
                 </span>
               )}
+
+              <Link
+                href="/verify-lab"
+                className="rounded-lg border border-[#d8d2c6] bg-white px-2.5 py-1.5 text-xs font-medium text-[#243b4a] transition hover:border-[#243b4a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
+              >
+                Verifier Lab
+              </Link>
 
               <button
                 type="button"
@@ -552,6 +564,11 @@ export default function Page() {
             onNoteChange={setNote}
             loading={loading}
             onAnalyse={run}
+            quickBriefs={projects.map((p) => ({ id: p.id, title: p.title, mode: p.mode }))}
+            onSelectQuickBrief={(id) => {
+              const target = projects.find((p) => p.id === id);
+              if (target) loadProject(target);
+            }}
           />
 
           <AnimatePresence>
@@ -573,6 +590,35 @@ export default function Page() {
                     First release targets English—review non-English or mixed-language items manually.
                   </div>
                 )}
+
+                <div
+                  role="status"
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-xs ${
+                    unsettledTriad.length === 0
+                      ? 'border-[#3e8c83]/45 bg-[#eef7f5] text-[#16403a]'
+                      : 'border-[#d99a65]/55 bg-[#fcf4ea] text-[#5e340e]'
+                  }`}
+                >
+                  <div>
+                    <strong className="font-semibold">
+                      {unsettledTriad.length === 0
+                        ? 'Low kickoff risk:'
+                        : `Quote risk (${unsettledTriad.length} commercial anchor${unsettledTriad.length === 1 ? '' : 's'} unsettled):`}
+                    </strong>{' '}
+                    {unsettledTriad.length === 0
+                      ? 'Budget, deadline, and definition of done are verified.'
+                      : unsettledTriad.map((k) => taxonomy[k].label).join(' · ')}
+                  </div>
+                  {unsettledTriad.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => inspectDecision(unsettledTriad[0])}
+                      className="font-semibold underline underline-offset-2 hover:text-[#202b33]"
+                    >
+                      Inspect {taxonomy[unsettledTriad[0]].label}
+                    </button>
+                  )}
+                </div>
 
                 <SilenceMap
                   pack={mode}
@@ -598,6 +644,20 @@ export default function Page() {
                       pack={mode}
                       forkList={forkList}
                       forkResolutions={forkResolutions}
+                      onSelectReading={(term, reading) => {
+                        const nextForks = { ...forkResolutions };
+                        if (!reading) delete nextForks[term];
+                        else nextForks[term] = reading;
+                        setForkResolutions(nextForks);
+                        saveWorkspace({
+                          mode,
+                          source,
+                          items,
+                          receipt,
+                          answers,
+                          forkResolutions: nextForks,
+                        });
+                      }}
                       modelUnclearOutsideLexicon={modelUnclearOutsideLexicon}
                     />
                     <ReviewList

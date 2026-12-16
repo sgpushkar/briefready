@@ -7,11 +7,13 @@ export default function ForkCards({
   pack = 'web',
   forkList,
   forkResolutions = {},
+  onSelectReading,
   modelUnclearOutsideLexicon,
 }: {
   pack?: DomainPackId;
   forkList: ForkCard[];
   forkResolutions?: Record<string, string>;
+  onSelectReading?: (term: string, reading: string) => void;
   modelUnclearOutsideLexicon: ReviewItem[];
 }) {
   const taxonomy = getTaxonomy(pack);
@@ -51,19 +53,47 @@ export default function ForkCards({
                 </span>
               </div>
               <ul className="mt-2 space-y-1.5 text-xs text-[#3c4852]">
-                {f.readings.map((r, rIdx) => (
-                  <li key={r} className="leading-snug">
-                    <span className="font-medium text-[#202b33]">
-                      {READING_LABELS[rIdx] ?? `Reading ${rIdx + 1}`}:{' '}
-                    </span>
-                    <span>{r}</span>
-                    {f.changes[rIdx] && (
-                      <span className="ml-1.5 text-[11px] text-[#4e5b66]">
-                        · Changes: {f.changes[rIdx]}
-                      </span>
-                    )}
-                  </li>
-                ))}
+                {f.readings.map((r, rIdx) => {
+                  const chosen = forkResolutions[f.term] === r;
+                  return (
+                    <li key={r} className="leading-snug">
+                      {onSelectReading ? (
+                        <button
+                          type="button"
+                          onClick={() => onSelectReading(f.term, chosen ? '' : r)}
+                          aria-pressed={chosen}
+                          className={`w-full rounded-md border px-2 py-1.5 text-left transition ${
+                            chosen
+                              ? 'border-[#2f736b] bg-[#eef7f5] text-[#16403a]'
+                              : 'border-transparent hover:border-[#dcd6ca] hover:bg-white'
+                          }`}
+                        >
+                          <span className="font-medium text-[#202b33]">
+                            {READING_LABELS[rIdx] ?? `Reading ${rIdx + 1}`}:{' '}
+                          </span>
+                          <span>{r}</span>
+                          {f.changes[rIdx] && (
+                            <span className="ml-1.5 text-[11px] text-[#4e5b66]">
+                              · Changes: {f.changes[rIdx]}
+                            </span>
+                          )}
+                        </button>
+                      ) : (
+                        <>
+                          <span className="font-medium text-[#202b33]">
+                            {READING_LABELS[rIdx] ?? `Reading ${rIdx + 1}`}:{' '}
+                          </span>
+                          <span>{r}</span>
+                          {f.changes[rIdx] && (
+                            <span className="ml-1.5 text-[11px] text-[#4e5b66]">
+                              · Changes: {f.changes[rIdx]}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
               <p className="mt-2.5 border-t border-[#e8e3d9] pt-2 text-xs text-[#202b33]">
                 <span className="font-semibold text-[#734218]">Ask:</span> {f.question}

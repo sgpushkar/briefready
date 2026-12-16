@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Account not found.' }, { status: 401 });
   }
 
-  const token = createSessionToken(user);
+  const token = await createSessionToken(user);
   const res = Response.json({ user });
   const cookie = sessionCookieHeader(token);
   const flags = [

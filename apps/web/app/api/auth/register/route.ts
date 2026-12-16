@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     demo: false,
   };
 
-  const token = createSessionToken(user);
+  const token = await createSessionToken(user);
   const res = Response.json({ user }, { status: 201 });
   const cookie = sessionCookieHeader(token);
   const flags = [

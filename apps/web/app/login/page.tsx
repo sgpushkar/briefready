@@ -1,10 +1,12 @@
 'use client';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 
-export default function LoginPage() {
-  const router = useRouter();
+function LoginInner() {
+  const params = useSearchParams();
+  const nextRaw = params.get('next') ?? '/';
+  const nextPath = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/';
+
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('judge@briefready.demo');
@@ -23,8 +25,7 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Login failed');
-      router.push('/');
-      router.refresh();
+      window.location.assign(nextPath);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -45,8 +46,7 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Authentication failed');
-      router.push('/');
-      router.refresh();
+      window.location.assign(nextPath);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -57,10 +57,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#f5f3ee]">
       <header className="border-b border-[#e0dbd0] bg-[#f5f3ee]">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243b4a]"
-          >
+          <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
               className="flex h-7 w-7 items-center justify-center rounded-md bg-[#243b4a] text-white"
@@ -73,13 +70,10 @@ export default function LoginPage() {
             <span className="font-editorial text-lg font-bold tracking-tight text-[#202b33]">
               BriefReady
             </span>
-          </Link>
-          <Link
-            href="/"
-            className="text-xs font-medium text-[#4e5b66] underline decoration-[#d0c9bc] underline-offset-2 hover:text-[#202b33]"
-          >
-            Continue without signing in
-          </Link>
+          </div>
+          <span className="text-xs font-medium text-[#4e5b66]">
+            Quote-Verified Scope Studio
+          </span>
         </div>
       </header>
 
@@ -87,13 +81,13 @@ export default function LoginPage() {
         <div className="overflow-hidden rounded-2xl border border-[#dcd6ca] bg-white shadow-[0_10px_32px_rgba(36,59,74,0.06)]">
           <div className="bg-[#243b4a] px-6 py-5 text-white">
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#cbd7df]">
-              Workspace Account
+              Client Intake Verifier
             </span>
             <h1 className="mt-1.5 font-editorial text-2xl font-normal text-white">
               Sign in to BriefReady
             </h1>
             <p className="mt-1 text-xs text-[#cbd7df]">
-              Save multiple client briefs by account, inspect pre-seeded demo requests, and keep signed session history.
+              Unpack vague client requests, map scope silence, and generate quote-verified briefs.
             </p>
           </div>
 
@@ -104,7 +98,7 @@ export default function LoginPage() {
                   Hackathon Demo Access
                 </span>
                 <span className="font-mono text-[10px] font-semibold uppercase text-[#734218]">
-                  1-Click
+                  Pre-seeded Briefs
                 </span>
               </div>
               <p className="mt-1 text-xs text-[#5e340e]">
@@ -233,5 +227,19 @@ export default function LoginPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#f5f3ee] px-5 py-12 text-center text-sm text-[#4e5b66]">
+          Loading sign in…
+        </div>
+      }
+    >
+      <LoginInner />
+    </Suspense>
   );
 }
